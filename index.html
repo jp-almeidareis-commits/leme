@@ -848,6 +848,20 @@
     .pr-linha b { font-size: 26px; }
     .pf-valor { font-size: 30px; }
   }
+
+/* ===== Alimentação: base de alimentos e marmita ===== */
+.al-marmita { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 9%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.al-mar-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.al-mar-txt small { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+.al-mar-txt b { font-size: 15px; }
+.al-mar-txt span { font-size: 12.5px; color: var(--ink-soft); }
+.al-marmita .btn { display: flex; flex-direction: column; align-items: center; gap: 0; line-height: 1.15; white-space: nowrap; }
+.al-marmita .btn small { font-weight: 400; font-size: 11px; opacity: .85; }
+.al-base .al-prev { min-height: 1.2em; margin: 0; }
+.al-mais { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+.al-mais summary { cursor: pointer; font-size: 13px; color: var(--ink-soft); }
+.al-mais[open] summary { margin-bottom: 8px; }
+@media (max-width: 560px) { .al-marmita { flex-direction: column; align-items: stretch; } }
 </style>
 </head>
 <body>
@@ -948,9 +962,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.13-leme";
+const APP_VERSAO = "2026.12.13-leme-b";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.13-leme-b", "Alimentação com base de alimentos (tabela TACO, com porções), refeições de sempre e a marmita da semana que o Claude registra; um toque anota com as calorias e a proteína."],
   ["2026.12.13-leme", "O app agora se chama Leme, com visual novo e as telas de dinheiro mais limpas (o detalhe de cada meta aparece ao tocar). Convive com o Livro-Caixa nos mesmos dados. Painel pessoal: tela Início (saldo previsto do mês, contas a pagar, reservas, tarefas, agenda, briefing, treinos e frentes), menu lateral, visual novo e o Edu Cação com dicas. Abas novas: Tarefas do dia e Frentes de trabalho (guardadas junto com os seus dados e no backup), Agenda e e-mails (lida do resumo da manhã) e Treinos e alimentação (lida do que o Claude registra). Lançamentos, metas e reservas não mudaram."],
   ["2026.11.30-a", "Visão ANO: receitas, despesas e saldo do período = o que já aconteceu no ano + o que falta projetado (ano que não começou é só projetado); selo mostra o saldo projetado no fim do ano. Agosto (antes de 27/08) e outros anos deixam de entrar na soma do ANO."],
   ["2026.11.17-e", "Lembrete de backup (aviso quando o último tem 7 dias ou mais). Preparar exercício: sugestões de metas pelo histórico (mediana/média, premissa prudente), aplicadas a partir de um mês sem mudar o passado."],
@@ -3662,7 +3677,9 @@ function frentesCartaoInicioHTML() {
 //    state.sessoesTreino = [{ id, tipo: "musculacao", dia, inicio, fim, duracao_min, divisao, foco, exercicios: [{ nome, series: [{ carga, reps, feita }] }] }
 //                           | { id, tipo: "atividade", dia, atividade, duracao_min, kcal, obs }]
 //    state.treinoAtivo = sessão em andamento (com descansoSeg e descansoAte)
-//    state.alimentacao = { gastoDiario, refeicoes: [{ id, dia, hora, nome, kcal, prot }], prontas: [{ id, nome, kcal, prot }] }
+//    state.alimentacao = { gastoDiario, refeicoes: [{ id, dia, hora, nome, kcal, prot }], prontas: [{ id, nome, kcal, prot }], alimentos: [{ id, nome, kcal, prot, porcao }] }
+// 3) também em painel_treinos, gravados pelo Claude: tipo "alimento" { nome, kcal100, prot100, porcao: { nome, g } },
+//    "prato" { nome, itens: [{ nome, g, kcal, prot }], kcal, prot } e "marmita" (mesmo formato; vale a mais recente)
 let treinos = null;
 async function carregarTreinos() {
   try {
@@ -3798,14 +3815,82 @@ function treinoAtivoHTML() {
 }
 
 // ---------- Alimentação ----------
+// Base de alimentos: valores por 100 g (ou 100 ml), já prontos para comer (arroz e feijão cozidos, carnes assadas/grelhadas).
+// Fonte: tabela TACO (Unicamp); onde a TACO não tem o item, USDA. Números aproximados.
+// [nome, kcal por 100, proteína por 100, porção opcional: [nome da porção, gramas]]
+const ALIMENTOS_BASE = [
+  ["Arroz branco cozido", 128, 2.5, ["1 colher de servir", 45]], ["Arroz integral cozido", 124, 2.6, ["1 colher de servir", 45]],
+  ["Feijão carioca cozido", 76, 4.8, ["1 concha", 90]], ["Feijão preto cozido", 77, 4.5, ["1 concha", 90]],
+  ["Lentilha cozida", 93, 6.3, ["1 concha", 90]], ["Grão-de-bico cozido", 164, 8.9],
+  ["Macarrão cozido", 158, 5.8, ["1 pegador", 110]], ["Cuscuz de milho cozido", 113, 2.2],
+  ["Batata inglesa cozida", 52, 1.2], ["Batata-doce cozida", 77, 0.6], ["Mandioca cozida", 125, 0.6],
+  ["Batata e cenoura assadas", 64, 1.6], ["Cenoura cozida", 30, 0.8], ["Brócolis cozido", 25, 2.1], ["Abobrinha cozida", 15, 1.1],
+  ["Alface", 11, 1.3], ["Tomate", 15, 1.1],
+  ["Pão francês", 300, 8.0, ["1 pão", 50]], ["Pão de forma integral", 253, 9.4, ["1 fatia", 25]], ["Pão de queijo assado", 363, 5.1, ["1 unidade média", 30]],
+  ["Goma de tapioca (hidratada)", 240, 0, ["1 tapioca", 60]], ["Aveia em flocos", 394, 13.9, ["1 colher de sopa", 15]],
+  ["Biscoito de maisena", 443, 8.1, ["1 biscoito", 5]], ["Farinha de mandioca torrada", 365, 1.2, ["1 colher de sopa", 16]],
+  ["Ovo cozido", 146, 13.3, ["1 ovo", 50]], ["Ovo frito", 240, 15.6, ["1 ovo", 50]],
+  ["Peito de frango grelhado", 159, 32.0], ["Frango desfiado (peito cozido)", 163, 31.5],
+  ["Coxa e sobrecoxa assadas, com pele", 237, 28.6], ["Coxa e sobrecoxa assadas, sem pele", 200, 28.9],
+  ["Patinho grelhado", 219, 35.9], ["Carne moída (acém) cozida", 212, 26.7], ["Contrafilé grelhado", 278, 32.4],
+  ["Tilápia grelhada", 128, 26.0], ["Atum em conserva", 166, 26.2, ["1 lata drenada", 120]], ["Sardinha em conserva", 285, 15.9],
+  ["Queijo minas frescal", 264, 17.4, ["1 fatia", 30]], ["Queijo muçarela", 330, 22.6, ["1 fatia", 15]], ["Requeijão cremoso", 257, 9.6, ["1 colher de sopa", 20]],
+  ["Manteiga", 726, 0.4, ["1 ponta de faca", 5]], ["Azeite de oliva", 884, 0, ["1 colher de sopa", 13]],
+  ["Leite integral (ml)", 61, 3.2, ["1 copo", 200]], ["Leite desnatado (ml)", 35, 3.4, ["1 copo", 200]],
+  ["Iogurte natural integral", 51, 4.1, ["1 pote", 170]], ["Whey protein (média)", 400, 75, ["1 dose", 30]],
+  ["Banana prata", 98, 1.3, ["1 banana média", 70]], ["Banana nanica", 92, 1.4, ["1 banana média", 100]], ["Maçã", 56, 0.3, ["1 maçã média", 130]],
+  ["Laranja", 37, 1.0, ["1 laranja", 140]], ["Mamão papaia", 40, 0.5], ["Abacaxi", 48, 0.9], ["Manga", 72, 0.4], ["Melancia", 33, 0.9],
+  ["Uva", 53, 0.7], ["Morango", 30, 0.9], ["Abacate", 96, 1.2],
+  ["Amendoim torrado", 606, 22.5, ["1 punhado", 30]], ["Pasta de amendoim", 588, 25.0, ["1 colher de sopa", 15]],
+  ["Chocolate ao leite", 540, 7.2, ["1 quadradinho", 5]], ["Açúcar", 387, 0, ["1 colher de chá", 5]],
+  ["Café sem açúcar (ml)", 9, 0.7, ["1 xícara", 50]], ["Suco de laranja natural (ml)", 33, 0.7, ["1 copo", 250]],
+  ["Refrigerante (ml)", 37, 0, ["1 lata", 350]], ["Cerveja (ml)", 41, 0.6, ["1 lata", 350]],
+];
+const normT = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 function alim() {
   const a = state.alimentacao && typeof state.alimentacao === "object" ? state.alimentacao : {};
-  return { gastoDiario: numT(a.gastoDiario) || 0, refeicoes: Array.isArray(a.refeicoes) ? a.refeicoes : [], prontas: Array.isArray(a.prontas) ? a.prontas : [] };
+  return { ...a, gastoDiario: numT(a.gastoDiario) || 0, refeicoes: Array.isArray(a.refeicoes) ? a.refeicoes : [], prontas: Array.isArray(a.prontas) ? a.prontas : [], alimentos: Array.isArray(a.alimentos) ? a.alimentos : [] };
 }
 function salvarAlim(a) {
   const corte = addDaysISO(localTodayISO(), -180);
   state.alimentacao = { ...a, refeicoes: a.refeicoes.filter((r) => r.dia >= corte) };
   persist(); render();
+}
+// Linhas que o Claude grava em painel_treinos: alimentos novos, pratos de sempre e a marmita da semana.
+// O mais recente com o mesmo nome vale; "remover: true" tira o nome da lista.
+function linhasClaude(tipo) {
+  const vistos = new Set(), l = [];
+  (treinos || []).filter((r) => r.tipo === tipo).forEach((r) => {
+    const c = r.conteudo, k = normT(c.nome); if (!k || vistos.has(k)) return; vistos.add(k);
+    if (!c.remover) l.push({ ...c, dia: r.dia, chat: true });
+  });
+  return l;
+}
+// Todos os alimentos: base + os que o Claude gravou + os que você cadastrou (o seu vence se o nome repetir)
+function baseAlimentos() {
+  const m = new Map();
+  ALIMENTOS_BASE.forEach(([nome, kcal, prot, p]) => m.set(normT(nome), { nome, kcal, prot, porcao: p ? { nome: p[0], g: p[1] } : null, origem: "base" }));
+  linhasClaude("alimento").forEach((c) => m.set(normT(c.nome), { nome: String(c.nome), kcal: numT(c.kcal100), prot: numT(c.prot100), porcao: c.porcao && numT(c.porcao.g) ? { nome: String(c.porcao.nome || "1 porção"), g: numT(c.porcao.g) } : null, origem: "chat" }));
+  alim().alimentos.forEach((x) => m.set(normT(x.nome), { nome: String(x.nome), kcal: numT(x.kcal), prot: numT(x.prot), porcao: x.porcao && numT(x.porcao.g) ? x.porcao : null, origem: "seu", id: x.id }));
+  return [...m.values()].sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"));
+}
+function acharAlimento(nome) { const k = normT(nome); return baseAlimentos().find((x) => normT(x.nome) === k) || null; }
+function calcItem(al, qtd, unidade) {
+  const g = unidade === "porcao" && al.porcao ? qtd * al.porcao.g : qtd;
+  return { g, kcal: (al.kcal * g) / 100, prot: (al.prot * g) / 100 };
+}
+function pratosDeSempre() {
+  const l = linhasClaude("prato").map((p) => ({ id: "c:" + normT(p.nome), nome: String(p.nome), kcal: numT(p.kcal), prot: numT(p.prot), itens: Array.isArray(p.itens) ? p.itens : [], chat: true }));
+  const nomes = new Set(l.map((p) => normT(p.nome)));
+  alim().prontas.forEach((p) => { if (!nomes.has(normT(p.nome))) l.push({ id: p.id, nome: String(p.nome), kcal: numT(p.kcal), prot: numT(p.prot), itens: [], chat: false }); });
+  return l;
+}
+function marmitaDaSemana() {
+  const hoje = localTodayISO();
+  const r = (treinos || []).filter((x) => x.tipo === "marmita" && x.dia <= hoje && !x.conteudo.remover).sort((a, b) => b.dia.localeCompare(a.dia))[0];
+  if (!r || diasEntre(r.dia, hoje) > 13) return null;
+  const c = r.conteudo;
+  return { dia: r.dia, nome: String(c.nome || "Marmita da semana"), kcal: numT(c.kcal), prot: numT(c.prot), itens: Array.isArray(c.itens) ? c.itens : [], obs: c.obs ? String(c.obs) : "" };
 }
 function extraDoDia(d) { return sessoesApp().filter((s) => s.tipo === "atividade" && s.dia === d).reduce((n, s) => n + numT(s.kcal), 0); }
 function balancoDia(d) {
@@ -3817,30 +3902,70 @@ function balancoDia(d) {
   const gasto = a.gastoDiario ? a.gastoDiario + extraDoDia(d) : 0;
   return { l, comido, prot, gasto, saldo: gasto ? gasto - comido : null };
 }
+const agoraHora = () => new Date().toTimeString().slice(0, 5);
+function anotar(nome, kcal, prot, hora) {
+  const a = alim();
+  a.refeicoes = [...a.refeicoes, { id: uid(), dia: localTodayISO(), hora: hora || agoraHora(), nome, kcal: Math.round(kcal), prot: Math.round(prot * 10) / 10 }];
+  salvarAlim(a);
+}
 function addRefeicao(e) {
   e.preventDefault();
   const f = e.target, nome = f.querySelector("[name=nome]").value.trim(), kcal = numT(f.querySelector("[name=kcal]").value);
   if (!nome) { mostrarAviso("Escreva o que você comeu."); return; }
   const a = alim();
-  a.refeicoes = [...a.refeicoes, { id: uid(), dia: f.querySelector("[name=dia]").value || localTodayISO(), hora: f.querySelector("[name=hora]").value || new Date().toTimeString().slice(0, 5), nome, kcal, prot: numT(f.querySelector("[name=prot]").value) }];
+  a.refeicoes = [...a.refeicoes, { id: uid(), dia: f.querySelector("[name=dia]").value || localTodayISO(), hora: f.querySelector("[name=hora]").value || agoraHora(), nome, kcal, prot: numT(f.querySelector("[name=prot]").value) }];
   if (f.querySelector("[name=guardar]").checked && !a.prontas.some((p) => p.nome.toLowerCase() === nome.toLowerCase())) a.prontas = [...a.prontas, { id: uid(), nome, kcal, prot: numT(f.querySelector("[name=prot]").value) }];
   salvarAlim(a);
 }
-function usarPronta(id) {
-  const a = alim(), p = a.prontas.find((x) => x.id === id); if (!p) return;
-  a.refeicoes = [...a.refeicoes, { id: uid(), dia: localTodayISO(), hora: new Date().toTimeString().slice(0, 5), nome: p.nome, kcal: p.kcal, prot: p.prot }];
-  salvarAlim(a);
+function lerFormBase(f) {
+  const al = acharAlimento(f.querySelector("[name=alimento]").value), qtd = numT(f.querySelector("[name=qtd]").value);
+  const un = f.querySelector("[name=un]").value;
+  return { al, qtd, un, r: al && qtd > 0 ? calcItem(al, qtd, un) : null };
 }
+function atualizarFormBase(f) {
+  const { al, r } = lerFormBase(f), sel = f.querySelector("[name=un]"), prev = f.querySelector(".al-prev");
+  const opc = al && al.porcao ? `<option value="g">${al.nome.includes("(ml)") ? "ml" : "gramas"}</option><option value="porcao">${esc(al.porcao.nome)} (${al.porcao.g} ${al.nome.includes("(ml)") ? "ml" : "g"})</option>` : `<option value="g">${al && al.nome.includes("(ml)") ? "ml" : "gramas"}</option>`;
+  const atual = sel.value; if (sel.dataset.para !== (al ? al.nome : "")) { sel.innerHTML = opc; sel.dataset.para = al ? al.nome : ""; if ([...sel.options].some((o) => o.value === atual)) sel.value = atual; }
+  prev.textContent = !al ? (f.querySelector("[name=alimento]").value.trim() ? "Não achei esse alimento na base. Cadastre abaixo ou anote à mão." : "") : r ? `≈ ${kcalFmt(r.kcal)} · ${Math.round(r.prot)} g de proteína` : `${al.kcal} kcal e ${al.prot} g de proteína a cada 100 ${al.nome.includes("(ml)") ? "ml" : "g"}`;
+}
+function addDaBase(e) {
+  e.preventDefault();
+  const f = e.target, { al, qtd, un, r } = lerFormBase(f);
+  if (!al) { mostrarAviso("Escolha um alimento da lista."); return; }
+  if (!r) { mostrarAviso("Diga quanto você comeu."); return; }
+  const q = un === "porcao" && al.porcao ? `${String(qtd).replace(".", ",")} × ${al.porcao.nome}` : `${Math.round(r.g)} ${al.nome.includes("(ml)") ? "ml" : "g"}`;
+  anotar(`${al.nome.replace(" (ml)", "")}, ${q}`, r.kcal, r.prot, f.querySelector("[name=hora]").value);
+}
+function addAlimento(e) {
+  e.preventDefault();
+  const f = e.target, nome = f.querySelector("[name=nome]").value.trim(), kcal = numT(f.querySelector("[name=kcal]").value);
+  if (!nome || !kcal) { mostrarAviso("Informe o nome e as calorias a cada 100 g."); return; }
+  const a = alim(), pg = numT(f.querySelector("[name=pg]").value), pn = f.querySelector("[name=pn]").value.trim();
+  a.alimentos = [...a.alimentos.filter((x) => normT(x.nome) !== normT(nome)), { id: uid(), nome, kcal, prot: numT(f.querySelector("[name=prot]").value), porcao: pg ? { nome: pn || "1 porção", g: pg } : null }];
+  salvarAlim(a); mostrarAviso(`${nome} entrou na sua base.`);
+}
+function usarPronta(id) {
+  const p = pratosDeSempre().find((x) => x.id === id); if (!p) return;
+  anotar(p.nome, p.kcal, p.prot);
+}
+function itensLinha(itens) { return itens.map((i) => `${txtT(i.nome, 50)} ${numT(i.g) ? Math.round(numT(i.g)) + " g" : ""}`.trim()).join(" · "); }
 function alimentacaoHTML() {
-  const a = alim(), hoje = localTodayISO(), b = balancoDia(hoje);
+  const a = alim(), hoje = localTodayISO(), b = balancoDia(hoje), mar = marmitaDaSemana(), pratos = pratosDeSempre();
   let h = `<section class="ini-card"><header><h3>${iconSVG("receipt")}Alimentação de hoje</h3><span class="ini-tag">${kcalFmt(b.comido)}</span></header>`;
   if (b.gasto) {
     const pct = Math.min(100, (b.comido / b.gasto) * 100), def = b.saldo >= 0;
     h += `<div class="al-saldo ${def ? "" : "neg"}"><b>${def ? "Déficit" : "Acima do gasto"} de ${kcalFmt(Math.abs(b.saldo))}</b><small>gasto previsto ${kcalFmt(b.gasto)}${extraDoDia(hoje) ? ` (com ${kcalFmt(extraDoDia(hoje))} de atividades)` : ""} · comido ${kcalFmt(b.comido)}${b.prot ? ` · ${Math.round(b.prot)} g de proteína` : ""}</small></div><div class="ini-prog"><span style="width:${pct}%"></span></div>`;
   } else h += `<p class="ini-mini">Informe abaixo quanto você gasta por dia para eu calcular o déficit.</p>`;
   if (b.l.length) h += `<ul class="ini-list">${[...b.l].sort((x, y) => String(x.hora).localeCompare(String(y.hora))).map((r) => `<li><span class="ini-when">${txtT(r.hora, 5)}</span><span>${txtT(r.nome, 120)}</span><small>${r.kcal ? kcalFmt(numT(r.kcal)) : "sem kcal"}</small>${r.chat ? "" : `<button class="del-btn" data-action="al-excluir" data-id="${esc(r.id)}" title="Tirar">${iconSVG("trash")}</button>`}</li>`).join("")}</ul>`;
-  if (a.prontas.length) h += `<h3 class="tf-sub">Refeições prontas</h3><div class="al-prontas">${a.prontas.map((p) => `<span class="al-pronta"><button class="btn btn-outline" data-action="al-usar" data-id="${esc(p.id)}">+ ${txtT(p.nome, 40)} <small>${kcalFmt(numT(p.kcal))}</small></button><button class="al-x" data-action="al-pronta-excluir" data-id="${esc(p.id)}" aria-label="Tirar ${txtT(p.nome, 40)} das prontas">×</button></span>`).join("")}</div>`;
-  h += `<form class="al-form tf-form" id="al-form"><input class="field" name="nome" placeholder="O que você comeu (ex.: marmita de frango com arroz)" /><div class="tf-linha"><label class="field-label">kcal<input class="field" name="kcal" inputmode="numeric" /></label><label class="field-label">Proteína (g)<input class="field" name="prot" inputmode="numeric" /></label><label class="field-label">Hora<input type="time" class="field" name="hora" /></label></div><input type="hidden" name="dia" value="${hoje}" /><label class="tf-dia al-guardar"><input type="checkbox" name="guardar" /><span>guardar como refeição pronta</span></label><button type="submit" class="btn btn-primary">Anotar</button></form>`;
+  // Marmita da semana
+  if (mar) h += `<div class="al-marmita"><div class="al-mar-txt"><small>Marmita da semana · montada em ${ddmm(mar.dia)}</small><b>${txtT(mar.nome, 60)}</b><span>${itensLinha(mar.itens)}</span></div><button class="btn btn-primary" data-action="al-marmita"><span>+ Comi</span><small>${kcalFmt(mar.kcal)}${mar.prot ? ` · ${Math.round(mar.prot)} g prot.` : ""}</small></button></div>`;
+  // Refeições de sempre
+  if (pratos.length) h += `<h3 class="tf-sub">Refeições de sempre</h3><div class="al-prontas">${pratos.map((p) => `<span class="al-pronta"><button class="btn btn-outline" data-action="al-usar" data-id="${esc(p.id)}" title="${esc(p.itens.map((i) => `${i.nome} ${numT(i.g) ? Math.round(numT(i.g)) + " g" : ""}`.trim()).join(" · "))}">+ ${txtT(p.nome, 40)} <small>${kcalFmt(p.kcal)}</small></button>${p.chat ? "" : `<button class="al-x" data-action="al-pronta-excluir" data-id="${esc(p.id)}" aria-label="Tirar ${txtT(p.nome, 40)} das refeições de sempre">×</button>`}</span>`).join("")}</div>`;
+  // Da base de alimentos
+  const base = baseAlimentos();
+  h += `<h3 class="tf-sub">Da base de alimentos</h3><form class="al-form tf-form al-base" id="al-base-form"><input class="field" name="alimento" list="al-base-lista" placeholder="Buscar alimento (ex.: arroz, banana, ovo)" autocomplete="off" /><datalist id="al-base-lista">${base.map((x) => `<option value="${esc(x.nome)}"></option>`).join("")}</datalist><div class="tf-linha"><label class="field-label">Quanto<input class="field" name="qtd" inputmode="decimal" placeholder="ex.: 80" /></label><label class="field-label">Medida<select class="field" name="un"><option value="g">gramas</option></select></label><label class="field-label">Hora<input type="time" class="field" name="hora" /></label></div><p class="al-prev ini-mini"></p><button type="submit" class="btn btn-primary">Anotar</button></form>`;
+  h += `<details class="al-mais"><summary>Anotar à mão</summary><form class="al-form tf-form" id="al-form"><input class="field" name="nome" placeholder="O que você comeu" /><div class="tf-linha"><label class="field-label">kcal<input class="field" name="kcal" inputmode="numeric" /></label><label class="field-label">Proteína (g)<input class="field" name="prot" inputmode="numeric" /></label><label class="field-label">Hora<input type="time" class="field" name="hora" /></label></div><input type="hidden" name="dia" value="${hoje}" /><label class="tf-dia al-guardar"><input type="checkbox" name="guardar" /><span>guardar nas refeições de sempre</span></label><button type="submit" class="btn btn-primary">Anotar</button></form></details>`;
+  h += `<details class="al-mais"><summary>Cadastrar um alimento</summary><form class="al-form tf-form" id="al-alimento-form"><input class="field" name="nome" placeholder="Nome (ex.: pão de forma da marca X)" /><div class="tf-linha"><label class="field-label">kcal a cada 100 g<input class="field" name="kcal" inputmode="decimal" /></label><label class="field-label">Proteína a cada 100 g<input class="field" name="prot" inputmode="decimal" /></label><label class="field-label">Porção em g (opcional)<input class="field" name="pg" inputmode="decimal" /></label></div><input class="field" name="pn" placeholder="Nome da porção (ex.: 1 fatia)" /><button type="submit" class="btn btn-outline">Guardar na base</button></form>${a.alimentos.length ? `<ul class="ini-list">${a.alimentos.map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${numT(x.kcal)} kcal / 100 g</small><button class="del-btn" data-action="al-alimento-excluir" data-id="${esc(x.id)}" title="Tirar da base">${iconSVG("trash")}</button></li>`).join("")}</ul>` : ""}<p class="ini-mini">Os valores da base são aproximados, da tabela TACO, e as comidas já prontas (arroz e feijão cozidos). Pratos e alimentos novos você também pode me mandar pelo chat.</p></details>`;
   h += `<form class="al-gasto" id="al-gasto"><label class="field-label">Quanto você gasta por dia (kcal)<input class="field" name="gasto" inputmode="numeric" value="${a.gastoDiario || ""}" placeholder="ex.: 2400" /></label><button type="submit" class="btn btn-outline">Salvar</button></form>`;
   // semana
   let sem = "";
@@ -3927,6 +4052,9 @@ function ligarTreinos() {
   const at = document.getElementById("tr-ativ-form");
   if (at) at.addEventListener("submit", (e) => { e.preventDefault(); const nome = at.querySelector("[name=atividade]").value.trim(); if (!nome) { mostrarAviso("Escreva qual foi a atividade."); return; } state.sessoesTreino = [...sessoesApp(), { id: uid(), tipo: "atividade", dia: at.querySelector("[name=dia]").value || localTodayISO(), atividade: nome, duracao_min: numT(at.querySelector("[name=min]").value), kcal: numT(at.querySelector("[name=kcal]").value), obs: "" }]; persist(); render(); });
   const al = document.getElementById("al-form"); if (al) al.addEventListener("submit", addRefeicao);
+  const ab = document.getElementById("al-base-form");
+  if (ab) { ["input", "change"].forEach((ev) => ab.addEventListener(ev, () => atualizarFormBase(ab))); ab.addEventListener("submit", addDaBase); }
+  const aa = document.getElementById("al-alimento-form"); if (aa) aa.addEventListener("submit", addAlimento);
   const g = document.getElementById("al-gasto"); if (g) g.addEventListener("submit", (e) => { e.preventDefault(); const a = alim(); a.gastoDiario = numT(g.querySelector("[name=gasto]").value); salvarAlim(a); });
 }
 function acaoTreino(action, el) {
@@ -3941,6 +4069,8 @@ function acaoTreino(action, el) {
   else if (action === "tr-descartar") descartarTreino();
   else if (action === "tr-sessao-excluir") { const s = sessoesApp().find((x) => x.id === el.dataset.id); if (s && confirm("Excluir este registro?")) { state.sessoesTreino = sessoesApp().filter((x) => x.id !== s.id); persist(); render(); } }
   else if (action === "al-usar") usarPronta(el.dataset.id);
+  else if (action === "al-marmita") { const m = marmitaDaSemana(); if (m) anotar(`${m.nome} (marmita)`, m.kcal, m.prot); }
+  else if (action === "al-alimento-excluir") { const a = alim(), x = a.alimentos.find((y) => y.id === el.dataset.id); if (x && confirm(`Tirar "${x.nome}" da sua base?`)) { a.alimentos = a.alimentos.filter((y) => y.id !== x.id); salvarAlim(a); } }
   else if (action === "al-excluir") { const a = alim(); a.refeicoes = a.refeicoes.filter((r) => r.id !== el.dataset.id); salvarAlim(a); }
   else if (action === "al-pronta-excluir") { const a = alim(), p = a.prontas.find((x) => x.id === el.dataset.id); if (p && confirm(`Tirar "${p.nome}" das refeições prontas?`)) { a.prontas = a.prontas.filter((x) => x.id !== p.id); salvarAlim(a); } }
   else return false;
