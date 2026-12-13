@@ -962,9 +962,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.13-leme-b";
+const APP_VERSAO = "2026.12.13-leme-c";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.13-leme-c", "Atividade extra com o futebol society em três toques prontos: jogou pouco (45 min), normal (1 hora) ou jogou muito (1h20), já com as calorias."],
   ["2026.12.13-leme-b", "Alimentação com base de alimentos (tabela TACO, com porções), refeições de sempre e a marmita da semana que o Claude registra; um toque anota com as calorias e a proteína."],
   ["2026.12.13-leme", "O app agora se chama Leme, com visual novo e as telas de dinheiro mais limpas (o detalhe de cada meta aparece ao tocar). Convive com o Livro-Caixa nos mesmos dados. Painel pessoal: tela Início (saldo previsto do mês, contas a pagar, reservas, tarefas, agenda, briefing, treinos e frentes), menu lateral, visual novo e o Edu Cação com dicas. Abas novas: Tarefas do dia e Frentes de trabalho (guardadas junto com os seus dados e no backup), Agenda e e-mails (lida do resumo da manhã) e Treinos e alimentação (lida do que o Claude registra). Lançamentos, metas e reservas não mudaram."],
   ["2026.11.30-a", "Visão ANO: receitas, despesas e saldo do período = o que já aconteceu no ano + o que falta projetado (ano que não começou é só projetado); selo mostra o saldo projetado no fim do ano. Agosto (antes de 27/08) e outros anos deixam de entrar na soma do ANO."],
@@ -3989,7 +3990,9 @@ function treinosCartaoInicioHTML() {
   if (f) h += `<p class="ini-mini"><b>Ficha:</b> ${txtT(f.conteudo.nome, 60)}${tr ? ` · <span class="${tr.n < 0 ? "neg" : tr.n <= 7 ? "warn" : ""}">${tr.txt}</span>` : ""}</p>`;
   return h + `</section>`;
 }
-const ATIVIDADES = ["Caminhada", "Corrida", "Bicicleta", "Natação", "Futebol", "Alongamento", "Funcional"];
+const ATIVIDADES = ["Futebol society", "Caminhada", "Corrida", "Bicicleta", "Natação", "Futebol", "Alongamento", "Funcional"];
+// Futebol society pronto para um toque (estimativa do Claude para o João: ~620 kcal por hora jogada)
+const FUTEBOL_OPCOES = [{ id: "pouco", rotulo: "jogou pouco", min: 45, kcal: 465 }, { id: "normal", rotulo: "normal", min: 60, kcal: 620 }, { id: "muito", rotulo: "jogou muito", min: 80, kcal: 827 }];
 function buildTreinosHTML() {
   if (state.treinoAtivo) return treinoAtivoHTML();
   const hoje = localTodayISO(), f = fichaAtual(), tr = trocaInfo(f), todos = registrosTreino(), reg = todos.filter((r) => r.dia === hoje);
@@ -4012,7 +4015,7 @@ function buildTreinosHTML() {
     h += `</section>`;
   }
   // Atividade extra
-  h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("plus")}Atividade extra</h3></header><form id="tr-ativ-form" class="tf-form"><input class="field" name="atividade" list="tr-ativ-lista" placeholder="Ex.: caminhada" /><datalist id="tr-ativ-lista">${ATIVIDADES.map((x) => `<option value="${x}"></option>`).join("")}</datalist><div class="tf-linha"><label class="field-label">Minutos<input class="field" name="min" inputmode="numeric" /></label><label class="field-label">kcal (opcional)<input class="field" name="kcal" inputmode="numeric" /></label><label class="field-label">Dia<input type="date" class="field" name="dia" value="${hoje}" /></label></div><button type="submit" class="btn btn-primary">Anotar</button></form></section>`;
+  h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("plus")}Atividade extra</h3></header><h3 class="tf-sub">Futebol society</h3><div class="al-prontas">${FUTEBOL_OPCOES.map((o) => `<button class="btn btn-outline" data-action="tr-futebol" data-id="${o.id}">+ ${o.rotulo} <small>${o.min} min · ${kcalFmt(o.kcal)}</small></button>`).join("")}</div><form id="tr-ativ-form" class="tf-form"><input class="field" name="atividade" list="tr-ativ-lista" placeholder="Ex.: caminhada" /><datalist id="tr-ativ-lista">${ATIVIDADES.map((x) => `<option value="${x}"></option>`).join("")}</datalist><div class="tf-linha"><label class="field-label">Minutos<input class="field" name="min" inputmode="numeric" /></label><label class="field-label">kcal (opcional)<input class="field" name="kcal" inputmode="numeric" /></label><label class="field-label">Dia<input type="date" class="field" name="dia" value="${hoje}" /></label></div><button type="submit" class="btn btn-primary">Anotar</button></form></section>`;
   // 14 dias
   h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("calendar")}Últimos 14 dias</h3></header><div class="tr-dias">`;
   let qtd = 0;
@@ -4069,6 +4072,7 @@ function acaoTreino(action, el) {
   else if (action === "tr-descartar") descartarTreino();
   else if (action === "tr-sessao-excluir") { const s = sessoesApp().find((x) => x.id === el.dataset.id); if (s && confirm("Excluir este registro?")) { state.sessoesTreino = sessoesApp().filter((x) => x.id !== s.id); persist(); render(); } }
   else if (action === "al-usar") usarPronta(el.dataset.id);
+  else if (action === "tr-futebol") { const o = FUTEBOL_OPCOES.find((x) => x.id === el.dataset.id); if (o) { state.sessoesTreino = [...sessoesApp(), { id: uid(), tipo: "atividade", dia: localTodayISO(), atividade: `Futebol society (${o.rotulo})`, duracao_min: o.min, kcal: o.kcal, obs: "" }]; persist(); render(); mostrarAviso(`Futebol anotado: ${o.min} min, ${o.kcal} kcal a mais no gasto de hoje.`); } }
   else if (action === "al-marmita") { const m = marmitaDaSemana(); if (m) anotar(`${m.nome} (marmita)`, m.kcal, m.prot); }
   else if (action === "al-alimento-excluir") { const a = alim(), x = a.alimentos.find((y) => y.id === el.dataset.id); if (x && confirm(`Tirar "${x.nome}" da sua base?`)) { a.alimentos = a.alimentos.filter((y) => y.id !== x.id); salvarAlim(a); } }
   else if (action === "al-excluir") { const a = alim(); a.refeicoes = a.refeicoes.filter((r) => r.id !== el.dataset.id); salvarAlim(a); }
