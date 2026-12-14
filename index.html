@@ -879,6 +879,15 @@
 .tr-dia-link, .tr-dia[data-action] { cursor: pointer; }
 .dia-nav-wrap { max-width: 420px; margin: 0 0 14px; }
 .versao-nova { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 60; display: flex; gap: 12px; align-items: center; background: var(--card, #fff); color: inherit; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); max-width: calc(100% - 32px); }
+
+  .br-noticias { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 8px; }
+  .br-noticias li { display: grid; gap: 2px; padding: 6px 0; border-top: 1px solid var(--line); }
+  .br-noticias li:first-child { border-top: 0; }
+  .br-fonte { font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; color: var(--ink-soft); }
+  .br-tit { font-size: 14px; line-height: 1.4; }
+  .br-noticias small { font-size: 12.5px; color: var(--ink-soft); line-height: 1.45; }
+  a.br-link { color: inherit; text-decoration: underline; text-decoration-color: rgba(127,127,127,.5); text-underline-offset: 2px; }
+  a.br-link:hover { text-decoration-color: currentColor; }
 </style>
 </head>
 <body>
@@ -979,9 +988,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.14-leme-h";
+const APP_VERSAO = "2026.12.14-leme-i";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.14-leme-i", "O briefing do dia mostra todas as notícias gravadas no resumo da manhã, com o título como link para a matéria (abre em outra aba), e não corta mais as listas do Diário Oficial, da agenda e dos e-mails."],
   ["2026.12.14-leme-h", "O Leme confere sozinho se há versão nova (ao abrir, ao voltar para o app e a cada 15 minutos) e se atualiza quando você não está digitando; ao voltar para o app ele também relê a base de alimentos e o resumo da manhã."],
   ["2026.12.14-leme-g", "O gasto do dia agora parte de uma base sem exercício e soma só o que você lança: bike (ida e volta ou um trecho), academia (o treino com cronômetro conta sozinho) e atividades extras, todas com dia e hora que você pode mudar para lançar o que esqueceu. O cartão de alimentação mostra como o gasto foi composto. Dá para ver um dia que passou em Treinos e alimentação (comido, gasto, déficit, água, treino e peso), na Agenda e e-mails (o resumo da manhã daquele dia) e nas Tarefas do dia (o que foi feito e a que horas, a partir de agora)."],
   ["2026.12.14-leme-f", "A Auditoria volta a corrigir a categoria ou a meta de um lançamento mesmo com o mês fechado, sem reabrir o mês e sem mexer no valor. O Edu Cação pode ser minimizado, e o app lembra a escolha neste aparelho."],
@@ -3598,6 +3608,17 @@ async function carregarBriefing() {
   } catch (e) { /* sem briefing: os cartões ficam como "em breve" */ }
 }
 const txtB = (v) => esc(String(v == null ? "" : v).slice(0, 240));
+const txtL = (v) => esc(String(v == null ? "" : v).slice(0, 700));
+// Link de notícia: só https, abre em nova aba; aspas e sinais escapados para não sair do atributo
+function urlSegura(u) {
+  try { const x = new URL(String(u || "").trim()); return x.protocol === "https:" ? x.href : ""; } catch (e) { return ""; }
+}
+function linkB(titulo, u) {
+  const t = txtB(titulo), url = urlSegura(u);
+  if (!url) return t;
+  const href = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<a class="br-link" href="${href}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+}
 const arrB = (k) => (briefing && Array.isArray(briefing.conteudo[k]) ? briefing.conteudo[k] : []);
 function briefingQuando() {
   if (!briefing) return "";
@@ -3608,19 +3629,21 @@ function briefingBloco(chave) {
   if (!briefing) return "";
   if (chave === "agenda") {
     const l = arrB("agenda"); if (!l.length) return `<p class="ini-mini">Nada na agenda nos próximos dias.</p>`;
-    return `<ul class="ini-list">${l.slice(0, 8).map((x) => `<li><span class="ini-when">${txtB(x.quando)}</span><span>${txtB(x.titulo)}${x.onde ? ` <small>${txtB(x.onde)}</small>` : ""}</span></li>`).join("")}</ul>`;
+    return `<ul class="ini-list">${l.slice(0, 40).map((x) => `<li><span class="ini-when">${txtB(x.quando)}</span><span>${txtB(x.titulo)}${x.onde ? ` <small>${txtB(x.onde)}</small>` : ""}</span></li>`).join("")}</ul>`;
   }
   if (chave === "emails") {
     const l = arrB("emails"), sem = Number(briefing.conteudo.emails_sem_acao) || 0;
     if (!l.length && !sem) return `<p class="ini-mini">Nenhum e-mail pedindo você.</p>`;
-    return `<ul class="ini-list">${l.slice(0, 8).map((x) => `<li><span class="ini-dot"></span><span><b>${txtB(x.de)}</b> ${txtB(x.assunto)}${x.acao ? ` <small>${txtB(x.acao)}</small>` : ""}</span></li>`).join("")}${sem ? `<li><span class="ini-dot muted"></span><span>${sem} sem ação</span></li>` : ""}</ul>`;
+    return `<ul class="ini-list">${l.slice(0, 40).map((x) => `<li><span class="ini-dot"></span><span><b>${txtB(x.de)}</b> ${txtB(x.assunto)}${x.acao ? ` <small>${txtB(x.acao)}</small>` : ""}</span></li>`).join("")}${sem ? `<li><span class="ini-dot muted"></span><span>${sem} sem ação</span></li>` : ""}</ul>`;
   }
   if (chave === "briefing") {
     let h = "";
-    arrB("diario_oficial").slice(0, 4).forEach((x) => { h += `<p class="ini-mini"><b>Diário Oficial</b> · ${txtB(x.titulo)}${x.resumo ? `: ${txtB(x.resumo)}` : ""}</p>`; });
-    arrB("noticias").slice(0, 4).forEach((x) => { h += `<p class="ini-mini"><b>${txtB(x.fonte || "Notícia")}</b> · ${txtB(x.titulo)}</p>`; });
-    arrB("certificados").slice(0, 3).forEach((x) => { h += `<p class="ini-mini"><b>Certificado</b> · ${txtB(x.nome)}${x.vence ? ` vence ${ddmm(String(x.vence).slice(0, 10))}` : ""}</p>`; });
-    arrB("contas").slice(0, 3).forEach((x) => { h += `<p class="ini-mini"><b>Conta no e-mail</b> · ${txtB(x.descricao)}${x.valor ? ` · ${brl(Number(x.valor))}` : ""}${x.vence ? ` · vence ${ddmm(String(x.vence).slice(0, 10))}` : ""}</p>`; });
+    const nt = (x) => linkB(x.titulo, x.url);
+    arrB("diario_oficial").slice(0, 30).forEach((x) => { h += `<p class="ini-mini"><b>Diário Oficial</b> · ${nt(x)}${x.resumo ? `: ${txtL(x.resumo)}` : ""}</p>`; });
+    const nots = arrB("noticias").slice(0, 30);
+    if (nots.length) h += `<ul class="br-noticias">${nots.map((x) => `<li><span class="br-fonte">${txtB(x.fonte || "Notícia")}</span><span class="br-tit">${nt(x)}</span>${x.resumo ? `<small>${txtL(x.resumo)}</small>` : ""}</li>`).join("")}</ul>`;
+    arrB("certificados").slice(0, 30).forEach((x) => { h += `<p class="ini-mini"><b>Certificado</b> · ${txtB(x.nome)}${x.vence ? ` vence ${ddmm(String(x.vence).slice(0, 10))}` : ""}</p>`; });
+    arrB("contas").slice(0, 30).forEach((x) => { h += `<p class="ini-mini"><b>Conta no e-mail</b> · ${txtB(x.descricao)}${x.valor ? ` · ${brl(Number(x.valor))}` : ""}${x.vence ? ` · vence ${ddmm(String(x.vence).slice(0, 10))}` : ""}</p>`; });
     return h || `<p class="ini-mini">Nada de novo no Diário Oficial nem nas notícias que você acompanha.</p>`;
   }
   return "";
