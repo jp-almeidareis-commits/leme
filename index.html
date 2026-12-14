@@ -878,6 +878,7 @@
 .tr-dia-titulo { margin: 10px 0 4px; text-transform: capitalize; }
 .tr-dia-link, .tr-dia[data-action] { cursor: pointer; }
 .dia-nav-wrap { max-width: 420px; margin: 0 0 14px; }
+.versao-nova { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; z-index: 60; display: flex; gap: 12px; align-items: center; background: var(--card, #fff); color: inherit; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); max-width: calc(100% - 32px); }
 </style>
 </head>
 <body>
@@ -978,9 +979,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.14-leme-g";
+const APP_VERSAO = "2026.12.14-leme-h";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.14-leme-h", "O Leme confere sozinho se há versão nova (ao abrir, ao voltar para o app e a cada 15 minutos) e se atualiza quando você não está digitando; ao voltar para o app ele também relê a base de alimentos e o resumo da manhã."],
   ["2026.12.14-leme-g", "O gasto do dia agora parte de uma base sem exercício e soma só o que você lança: bike (ida e volta ou um trecho), academia (o treino com cronômetro conta sozinho) e atividades extras, todas com dia e hora que você pode mudar para lançar o que esqueceu. O cartão de alimentação mostra como o gasto foi composto. Dá para ver um dia que passou em Treinos e alimentação (comido, gasto, déficit, água, treino e peso), na Agenda e e-mails (o resumo da manhã daquele dia) e nas Tarefas do dia (o que foi feito e a que horas, a partir de agora)."],
   ["2026.12.14-leme-f", "A Auditoria volta a corrigir a categoria ou a meta de um lançamento mesmo com o mês fechado, sem reabrir o mês e sem mexer no valor. O Edu Cação pode ser minimizado, e o app lembra a escolha neste aparelho."],
   ["2026.12.14-leme-e", "Controle de água na aba Treinos e alimentação: meta do dia (35 ml por kg do seu último peso, ou a que você escolher), botões de copo e garrafa e cada registro com a hora."],
@@ -4323,6 +4325,43 @@ function finHeaderHTML() {
   if (!info) return "";
   return `<header class="ini-head fin-head"><div><p class="ini-date">${esc(info.olho)}</p><h1>${esc(info.titulo)}</h1><p class="fin-sub">${esc(info.sub)}</p></div></header>`;
 }
+
+// ===== Versão nova: o Leme confere sozinho se o site já tem versão mais nova =====
+// Ao abrir, ao voltar para o app e a cada 15 minutos. Se você não estiver digitando nada, recarrega na hora;
+// se estiver, mostra um aviso com o botão Atualizar. Também relê a base de alimentos e o resumo da manhã ao voltar.
+let versaoNovaAvisada = "";
+async function checarVersaoNova() {
+  try {
+    if (typeof APP_VERSAO === "undefined" || !window.fetch) return;
+    const r = await fetch(`./?nv=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) return;
+    const m = (await r.text()).match(/APP_VERSAO = "([^"]+)"/);
+    const v = m && m[1];
+    if (!v || v === APP_VERSAO) return;
+    const el = document.activeElement, digitando = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== "button";
+    let jaTentou = ""; try { jaTentou = sessionStorage.getItem("lc-recarregou-para") || ""; } catch (e) {}
+    const ocupado = digitando || (typeof saveBusy !== "undefined" && saveBusy);
+    if (!ocupado && jaTentou !== v) {
+      try { sessionStorage.setItem("lc-recarregou-para", v); } catch (e) {}
+      location.replace(`./?v=${encodeURIComponent(v)}`);
+      return;
+    }
+    if (versaoNovaAvisada === v) return;
+    versaoNovaAvisada = v;
+    const b = document.createElement("div");
+    b.className = "versao-nova";
+    b.innerHTML = `<span>Tem uma versão nova do Leme.</span><button class="btn btn-primary" type="button">Atualizar</button>`;
+    b.querySelector("button").addEventListener("click", () => location.replace(`./?v=${encodeURIComponent(v)}&t=${Date.now()}`));
+    document.body.appendChild(b);
+  } catch (e) { /* sem rede: tenta de novo depois */ }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  checarVersaoNova();
+  try { carregarTreinos(); carregarBriefing(); } catch (e) {}
+});
+setInterval(() => { if (document.visibilityState === "visible") checarVersaoNova(); }, 15 * 60 * 1000);
+setTimeout(checarVersaoNova, 4000);
 
 function render() {
   const app = document.getElementById("app");
