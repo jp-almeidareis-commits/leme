@@ -962,9 +962,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.14-leme-d";
+const APP_VERSAO = "2026.12.14-leme-e";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.14-leme-e", "Controle de água na aba Treinos e alimentação: meta do dia (35 ml por kg do seu último peso, ou a que você escolher), botões de copo e garrafa e cada registro com a hora."],
   ["2026.12.14-leme-d", "Peso do dia na aba Treinos e alimentação: cada pesagem fica guardada com a data e a hora em que você registra, com o histórico e a diferença para a anterior."],
   ["2026.12.13-leme-c", "Atividade extra com o futebol society em três toques prontos: jogou pouco (45 min), normal (1 hora) ou jogou muito (1h20), já com as calorias."],
   ["2026.12.13-leme-b", "Alimentação com base de alimentos (tabela TACO, com porções), refeições de sempre e a marmita da semana que o Claude registra; um toque anota com as calorias e a proteína."],
@@ -1245,6 +1246,7 @@ let state = {
   treinoAtivo: null,
   alimentacao: null,
   pesagens: [],
+  agua: null,
   area: "projecoes",
   showCfg: false,
   reportTab: "geral",
@@ -1388,6 +1390,7 @@ function montarPayload() {
     treinoAtivo: state.treinoAtivo || null,
     alimentacao: state.alimentacao || null,
     pesagens: state.pesagens || [],
+    agua: state.agua || null,
   };
 }
 
@@ -1413,6 +1416,7 @@ function aplicarDados(parsed, usarAtual) {
   state.treinoAtivo = parsed.treinoAtivo && typeof parsed.treinoAtivo === "object" ? parsed.treinoAtivo : (usarAtual ? state.treinoAtivo : null);
   state.alimentacao = parsed.alimentacao && typeof parsed.alimentacao === "object" ? parsed.alimentacao : (usarAtual ? state.alimentacao : null);
   state.pesagens = arr("pesagens", []);
+  state.agua = parsed.agua && typeof parsed.agua === "object" && !Array.isArray(parsed.agua) ? parsed.agua : (usarAtual ? state.agua : null);
   state.bichos = arr("bichos", []); state.grupos = arr("grupos", []); state.parcelados = arr("parcelados", []);
   state.ultimoBackup = typeof parsed.ultimoBackup === "string" ? parsed.ultimoBackup : (usarAtual ? state.ultimoBackup : null);
 }
@@ -1611,6 +1615,7 @@ function exportBackup() {
     sessoesTreino: state.sessoesTreino || [],
     alimentacao: state.alimentacao || null,
     pesagens: state.pesagens || [],
+    agua: state.agua || null,
     exportedAt: new Date().toISOString(),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -3984,6 +3989,41 @@ function registrarPeso(e) {
   state.pesagens = [...(Array.isArray(state.pesagens) ? state.pesagens : []), { id: uid(), kg, em: new Date().toISOString() }];
   persist(); render(); mostrarAviso(`Peso registrado: ${kgFmt(kg)}.`);
 }
+// ---------- Água ----------
+// state.agua = { metaMl (opcional: a meta que você escolheu), registros: [{ id, ml, em }] } — em é a data e hora do registro (ISO).
+// Sem meta escolhida: 35 ml por kg do último peso, arredondado para 100 ml.
+const AGUA_RAPIDA = [{ ml: 250, rotulo: "copo" }, { ml: 500, rotulo: "garrafa" }, { ml: 1000, rotulo: "garrafa de 1 L" }];
+function agua() { const a = state.agua && typeof state.agua === "object" && !Array.isArray(state.agua) ? state.agua : {}; return { ...a, registros: Array.isArray(a.registros) ? a.registros.filter((r) => r && numT(r.ml) > 0 && !isNaN(new Date(r.em).getTime())) : [] }; }
+function aguaMeta() {
+  const a = agua(); if (numT(a.metaMl) >= 500) return { ml: Math.round(numT(a.metaMl)), escolhida: true };
+  const ps = pesagens(), u = ps[ps.length - 1];
+  return u ? { ml: Math.round((Number(u.kg) * 35) / 100) * 100, escolhida: false, kg: Number(u.kg) } : { ml: 3000, escolhida: false };
+}
+const litros = (ml) => (ml / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }) + " L";
+function aguaDoDia(dia) { return agua().registros.filter((r) => pesoQuando(r.em).dia === dia).sort((x, y) => String(x.em).localeCompare(String(y.em))); }
+function aguaTotal(dia) { return aguaDoDia(dia).reduce((t, r) => t + numT(r.ml), 0); }
+function aguaHTML() {
+  const hoje = localTodayISO(), m = aguaMeta(), tot = aguaTotal(hoje), pct = Math.min(100, (tot / m.ml) * 100), falta = m.ml - tot, l = aguaDoDia(hoje);
+  let h = `<section class="ini-card" style="margin-bottom:16px;"><header><h3>${iconSVG("dot")}Água de hoje</h3><span class="ini-tag">${litros(tot)} de ${litros(m.ml)}</span></header>`;
+  h += `<div class="al-saldo ${falta > 0 ? "" : ""}"><b>${falta > 0 ? `Faltam ${litros(falta)}` : "Meta do dia batida"}</b><small>meta de ${litros(m.ml)}${m.escolhida ? " (escolhida por você)" : m.kg ? ` (35 ml por kg, com ${kgFmt(m.kg)})` : ""}</small></div><div class="ini-prog"><span style="width:${pct}%"></span></div>`;
+  h += `<div class="al-prontas">${AGUA_RAPIDA.map((o) => `<button class="btn btn-outline" data-action="tr-agua" data-ml="${o.ml}">+ ${o.rotulo} <small>${o.ml >= 1000 ? litros(o.ml) : o.ml + " ml"}</small></button>`).join("")}</div>`;
+  h += `<form class="tf-form al-gasto" id="ag-form"><label class="field-label">Outra quantidade (ml)<input class="field" name="ml" inputmode="numeric" placeholder="ex.: 350" autocomplete="off" /></label><button type="submit" class="btn btn-primary">Anotar</button></form>`;
+  if (l.length) h += `<ul class="ini-list">${[...l].reverse().map((r) => `<li><span class="ini-when">${pesoQuando(r.em).hora}</span><span>${numT(r.ml)} ml</span><button class="del-btn" data-action="tr-agua-excluir" data-id="${esc(r.id)}" title="Tirar">${iconSVG("trash")}</button></li>`).join("")}</ul>`;
+  let sem = "";
+  for (let i = 7; i >= 1; i--) { const d = addDaysISO(hoje, -i), t = aguaTotal(d); if (t) sem += `<li><span class="ini-when">${ddmm(d)}</span><span>${litros(t)}</span><small class="${t < m.ml ? "neg" : ""}">${t >= m.ml ? "meta batida" : `faltaram ${litros(m.ml - t)}`}</small></li>`; }
+  if (sem) h += `<h3 class="tf-sub">Dias anteriores</h3><ul class="ini-list">${sem}</ul>`;
+  h += `<details class="al-mais"><summary>Mudar a meta</summary><form class="tf-form al-gasto" id="ag-meta"><label class="field-label">Meta por dia (ml)<input class="field" name="meta" inputmode="numeric" value="${m.escolhida ? m.ml : ""}" placeholder="${m.ml}" /></label><button type="submit" class="btn btn-outline">Salvar</button></form><p class="ini-mini">Deixe em branco para a meta seguir o seu peso: 35 ml por kg.</p></details>`;
+  return h + `</section>`;
+}
+function anotarAgua(ml) {
+  const a = agua(); ml = Math.round(ml);
+  if (!(ml >= 20 && ml <= 3000)) { mostrarAviso("Escreva a quantidade em ml, por exemplo 300."); return; }
+  const corte = addDaysISO(localTodayISO(), -400);
+  state.agua = { ...a, registros: [...a.registros.filter((r) => pesoQuando(r.em).dia >= corte), { id: uid(), ml, em: new Date().toISOString() }] };
+  persist(); render();
+  const m = aguaMeta(), tot = aguaTotal(localTodayISO());
+  mostrarAviso(tot >= m.ml ? `Meta de água batida: ${litros(tot)} hoje.` : `Água anotada: ${litros(tot)} de ${litros(m.ml)} hoje.`);
+}
 function alimentacaoHTML() {
   const a = alim(), hoje = localTodayISO(), b = balancoDia(hoje), mar = marmitaDaSemana(), pratos = pratosDeSempre();
   let h = `<section class="ini-card"><header><h3>${iconSVG("receipt")}Alimentação de hoje</h3><span class="ini-tag">${kcalFmt(b.comido)}</span></header>`;
@@ -4012,7 +4052,7 @@ function alimentacaoHTML() {
 // ---------- Cartão do Início e aba ----------
 function treinosCartaoInicioHTML() {
   const hoje = localTodayISO(), reg = registrosTreino().filter((r) => r.dia === hoje), f = fichaAtual(), tr = trocaInfo(f), b = balancoDia(hoje);
-  const temAlgo = state.treinoAtivo || reg.length || f || b.l.length || sessoesApp().length || pesagens().length;
+  const temAlgo = state.treinoAtivo || reg.length || f || b.l.length || sessoesApp().length || pesagens().length || agua().registros.length;
   if (!temAlgo && !(treinos && treinos.length)) return cartaoFuturo("Treinos e alimentação", "dumbbell", "treinos", "Comece um treino ou anote o que comeu na aba Treinos e alimentação.");
   let h = `<section class="ini-card"><header><h3>${iconSVG("dumbbell")}Treinos e alimentação</h3><button class="ini-link escuro" data-action="set-tab" data-tab="treinos">abrir →</button></header>`;
   if (state.treinoAtivo) h += `<p class="ini-mini"><b>Treino em andamento:</b> ${txtT(state.treinoAtivo.divisao, 40)} · <button class="ini-link escuro" data-action="set-tab" data-tab="treinos">voltar</button></p>`;
@@ -4022,6 +4062,7 @@ function treinosCartaoInicioHTML() {
   at.forEach((r) => { h += `<p class="ini-mini"><b>Extra:</b> ${atividadeLinhaHTML(r.c)}</p>`; });
   if (b.l.length || b.gasto) h += `<p class="ini-mini"><b>Comeu:</b> ${kcalFmt(b.comido)}${b.saldo !== null ? ` · <span class="${b.saldo < 0 ? "neg" : ""}">${b.saldo >= 0 ? "déficit" : "acima"} de ${kcalFmt(Math.abs(b.saldo))}</span>` : ""}</p>`;
   const ps = pesagens(), pu = ps[ps.length - 1];
+  { const am = aguaMeta(), at = aguaTotal(hoje); h += `<p class="ini-mini"><b>Água:</b> ${litros(at)} de ${litros(am.ml)}${at >= am.ml ? " · meta batida" : ""}</p>`; }
   if (pu) { const q = pesoQuando(pu.em); h += `<p class="ini-mini"><b>Peso:</b> ${kgFmt(pu.kg)} ${q.dia === hoje ? `hoje às ${q.hora}` : `em ${ddmm(q.dia)}`}</p>`; }
   if (f) h += `<p class="ini-mini"><b>Ficha:</b> ${txtT(f.conteudo.nome, 60)}${tr ? ` · <span class="${tr.n < 0 ? "neg" : tr.n <= 7 ? "warn" : ""}">${tr.txt}</span>` : ""}</p>`;
   return h + `</section>`;
@@ -4065,6 +4106,7 @@ function buildTreinosHTML() {
   if (hist.length) h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("bars")}Anteriores</h3></header><ul class="ini-list">${hist.map((r) => `<li><span class="ini-when">${ddmm(r.dia)}</span><span>${r.tipo === "treino" ? treinoLinhaHTML(r.c) : atividadeLinhaHTML(r.c)}</span>${r.origem === "app" ? `<button class="del-btn" data-action="tr-sessao-excluir" data-id="${esc(r.id)}" title="Excluir">${iconSVG("trash")}</button>` : ""}</li>`).join("")}</ul></section>`;
   h += `</div><div>`;
   h += pesoHTML();
+  h += aguaHTML();
   h += alimentacaoHTML();
   // Ficha
   h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("checks")}Ficha atual</h3>${tr ? `<span class="ini-tag ${tr.n < 0 ? "neg" : tr.n <= 7 ? "warn" : ""}">${tr.txt}</span>` : ""}</header>`;
@@ -4092,6 +4134,8 @@ function ligarTreinos() {
   const at = document.getElementById("tr-ativ-form");
   if (at) at.addEventListener("submit", (e) => { e.preventDefault(); const nome = at.querySelector("[name=atividade]").value.trim(); if (!nome) { mostrarAviso("Escreva qual foi a atividade."); return; } state.sessoesTreino = [...sessoesApp(), { id: uid(), tipo: "atividade", dia: at.querySelector("[name=dia]").value || localTodayISO(), atividade: nome, duracao_min: numT(at.querySelector("[name=min]").value), kcal: numT(at.querySelector("[name=kcal]").value), obs: "" }]; persist(); render(); });
   const ps = document.getElementById("ps-form"); if (ps) ps.addEventListener("submit", registrarPeso);
+  const ag = document.getElementById("ag-form"); if (ag) ag.addEventListener("submit", (e) => { e.preventDefault(); anotarAgua(numT(ag.querySelector("[name=ml]").value)); });
+  const agm = document.getElementById("ag-meta"); if (agm) agm.addEventListener("submit", (e) => { e.preventDefault(); const v = Math.round(numT(agm.querySelector("[name=meta]").value)); if (v && !(v >= 500 && v <= 8000)) { mostrarAviso("Escreva a meta em ml, entre 500 e 8000."); return; } state.agua = { ...agua(), metaMl: v || null }; persist(); render(); mostrarAviso(v ? `Meta de água: ${litros(v)} por dia.` : "A meta volta a seguir o seu peso."); });
   const al = document.getElementById("al-form"); if (al) al.addEventListener("submit", addRefeicao);
   const ab = document.getElementById("al-base-form");
   if (ab) { ["input", "change"].forEach((ev) => ab.addEventListener(ev, () => atualizarFormBase(ab))); ab.addEventListener("submit", addDaBase); }
@@ -4109,6 +4153,8 @@ function acaoTreino(action, el) {
   else if (action === "tr-encerrar") encerrarTreino();
   else if (action === "tr-descartar") descartarTreino();
   else if (action === "tr-sessao-excluir") { const s = sessoesApp().find((x) => x.id === el.dataset.id); if (s && confirm("Excluir este registro?")) { state.sessoesTreino = sessoesApp().filter((x) => x.id !== s.id); persist(); render(); } }
+  else if (action === "tr-agua") anotarAgua(numT(el.dataset.ml));
+  else if (action === "tr-agua-excluir") { const a = agua(); state.agua = { ...a, registros: a.registros.filter((r) => r.id !== el.dataset.id) }; persist(); render(); }
   else if (action === "tr-peso-excluir") { const p = pesagens().find((x) => x.id === el.dataset.id); if (p && confirm(`Excluir a pesagem de ${kgFmt(p.kg)} (${ddmm(pesoQuando(p.em).dia)} às ${pesoQuando(p.em).hora})?`)) { state.pesagens = state.pesagens.filter((x) => x.id !== p.id); persist(); render(); } }
   else if (action === "al-usar") usarPronta(el.dataset.id);
   else if (action === "tr-futebol") { const o = FUTEBOL_OPCOES.find((x) => x.id === el.dataset.id); if (o) { state.sessoesTreino = [...sessoesApp(), { id: uid(), tipo: "atividade", dia: localTodayISO(), atividade: `Futebol society (${o.rotulo})`, duracao_min: o.min, kcal: o.kcal, obs: "" }]; persist(); render(); mostrarAviso(`Futebol anotado: ${o.min} min, ${o.kcal} kcal a mais no gasto de hoje.`); } }
