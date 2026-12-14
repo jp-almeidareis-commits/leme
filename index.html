@@ -962,9 +962,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.13-leme-c";
+const APP_VERSAO = "2026.12.14-leme-d";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.14-leme-d", "Peso do dia na aba Treinos e alimentação: cada pesagem fica guardada com a data e a hora em que você registra, com o histórico e a diferença para a anterior."],
   ["2026.12.13-leme-c", "Atividade extra com o futebol society em três toques prontos: jogou pouco (45 min), normal (1 hora) ou jogou muito (1h20), já com as calorias."],
   ["2026.12.13-leme-b", "Alimentação com base de alimentos (tabela TACO, com porções), refeições de sempre e a marmita da semana que o Claude registra; um toque anota com as calorias e a proteína."],
   ["2026.12.13-leme", "O app agora se chama Leme, com visual novo e as telas de dinheiro mais limpas (o detalhe de cada meta aparece ao tocar). Convive com o Livro-Caixa nos mesmos dados. Painel pessoal: tela Início (saldo previsto do mês, contas a pagar, reservas, tarefas, agenda, briefing, treinos e frentes), menu lateral, visual novo e o Edu Cação com dicas. Abas novas: Tarefas do dia e Frentes de trabalho (guardadas junto com os seus dados e no backup), Agenda e e-mails (lida do resumo da manhã) e Treinos e alimentação (lida do que o Claude registra). Lançamentos, metas e reservas não mudaram."],
@@ -1243,6 +1244,7 @@ let state = {
   sessoesTreino: [],
   treinoAtivo: null,
   alimentacao: null,
+  pesagens: [],
   area: "projecoes",
   showCfg: false,
   reportTab: "geral",
@@ -1385,6 +1387,7 @@ function montarPayload() {
     sessoesTreino: state.sessoesTreino || [],
     treinoAtivo: state.treinoAtivo || null,
     alimentacao: state.alimentacao || null,
+    pesagens: state.pesagens || [],
   };
 }
 
@@ -1409,6 +1412,7 @@ function aplicarDados(parsed, usarAtual) {
   state.sessoesTreino = arr("sessoesTreino", []);
   state.treinoAtivo = parsed.treinoAtivo && typeof parsed.treinoAtivo === "object" ? parsed.treinoAtivo : (usarAtual ? state.treinoAtivo : null);
   state.alimentacao = parsed.alimentacao && typeof parsed.alimentacao === "object" ? parsed.alimentacao : (usarAtual ? state.alimentacao : null);
+  state.pesagens = arr("pesagens", []);
   state.bichos = arr("bichos", []); state.grupos = arr("grupos", []); state.parcelados = arr("parcelados", []);
   state.ultimoBackup = typeof parsed.ultimoBackup === "string" ? parsed.ultimoBackup : (usarAtual ? state.ultimoBackup : null);
 }
@@ -1606,6 +1610,7 @@ function exportBackup() {
     frentes: state.frentes || [],
     sessoesTreino: state.sessoesTreino || [],
     alimentacao: state.alimentacao || null,
+    pesagens: state.pesagens || [],
     exportedAt: new Date().toISOString(),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -3950,6 +3955,35 @@ function usarPronta(id) {
   anotar(p.nome, p.kcal, p.prot);
 }
 function itensLinha(itens) { return itens.map((i) => `${txtT(i.nome, 50)} ${numT(i.g) ? Math.round(numT(i.g)) + " g" : ""}`.trim()).join(" · "); }
+// ---------- Peso do dia ----------
+// state.pesagens = [{ id, kg, em }] — em é a data e hora em que você registrou (ISO). Nada é sobrescrito: cada pesagem fica no histórico.
+function pesagens() { return (Array.isArray(state.pesagens) ? state.pesagens : []).filter((p) => p && isFinite(Number(p.kg)) && !isNaN(new Date(p.em).getTime())).sort((a, b) => String(a.em).localeCompare(String(b.em))); }
+const kgFmt = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " kg";
+const difKg = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " kg";
+function pesoQuando(em) { const d = new Date(em); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return { dia: iso, hora: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` }; }
+function pesoHTML() {
+  const l = pesagens(), ult = l[l.length - 1], ant = l[l.length - 2], pri = l[0], hoje = localTodayISO();
+  let h = `<section class="ini-card" style="margin-bottom:16px;"><header><h3>${iconSVG("ruler")}Peso</h3>${ult ? `<span class="ini-tag">${kgFmt(ult.kg)}</span>` : ""}</header>`;
+  if (ult) {
+    const q = pesoQuando(ult.em);
+    h += `<p class="ini-mini"><b>Última pesagem:</b> ${kgFmt(ult.kg)} ${q.dia === hoje ? "hoje" : "em " + ddmm(q.dia)} às ${q.hora}${ant ? ` · ${difKg(Number(ult.kg) - Number(ant.kg))} desde a anterior` : ""}${pri && l.length > 2 ? ` · ${difKg(Number(ult.kg) - Number(pri.kg))} desde ${ddmm(pesoQuando(pri.em).dia)}` : ""}</p>`;
+  } else h += `<p class="ini-mini">Registre seu peso aqui todo dia. Eu guardo a data e a hora de cada pesagem.</p>`;
+  h += `<form class="tf-form al-gasto" id="ps-form"><label class="field-label">Peso de agora (kg)<input class="field" name="kg" inputmode="decimal" placeholder="ex.: 102,5" autocomplete="off" /></label><button type="submit" class="btn btn-primary">Registrar</button></form><p class="ini-mini">Grava com a data e a hora do momento em que você registra.</p>`;
+  if (l.length) {
+    const linha = (p, i, arr) => { const q = pesoQuando(p.em), pr = arr[i + 1]; return `<li><span class="ini-when">${ddmm(q.dia)} ${q.hora}</span><span>${kgFmt(p.kg)}</span><small>${pr ? difKg(Number(p.kg) - Number(pr.kg)) : "primeira"}</small><button class="del-btn" data-action="tr-peso-excluir" data-id="${esc(p.id)}" title="Excluir esta pesagem">${iconSVG("trash")}</button></li>`; };
+    const desc = [...l].reverse();
+    h += `<h3 class="tf-sub">Histórico</h3><ul class="ini-list">${desc.slice(0, 7).map(linha).join("")}</ul>`;
+    if (desc.length > 7) h += `<details class="al-mais"><summary>Ver todas (${desc.length})</summary><ul class="ini-list">${desc.slice(7).map((p, i) => linha(p, i + 7, desc)).join("")}</ul></details>`;
+  }
+  return h + `</section>`;
+}
+function registrarPeso(e) {
+  e.preventDefault();
+  const f = e.target, kg = Math.round(numT(f.querySelector("[name=kg]").value) * 10) / 10;
+  if (!(kg >= 30 && kg <= 300)) { mostrarAviso("Escreva o peso em kg, por exemplo 102,5."); return; }
+  state.pesagens = [...(Array.isArray(state.pesagens) ? state.pesagens : []), { id: uid(), kg, em: new Date().toISOString() }];
+  persist(); render(); mostrarAviso(`Peso registrado: ${kgFmt(kg)}.`);
+}
 function alimentacaoHTML() {
   const a = alim(), hoje = localTodayISO(), b = balancoDia(hoje), mar = marmitaDaSemana(), pratos = pratosDeSempre();
   let h = `<section class="ini-card"><header><h3>${iconSVG("receipt")}Alimentação de hoje</h3><span class="ini-tag">${kcalFmt(b.comido)}</span></header>`;
@@ -3978,7 +4012,7 @@ function alimentacaoHTML() {
 // ---------- Cartão do Início e aba ----------
 function treinosCartaoInicioHTML() {
   const hoje = localTodayISO(), reg = registrosTreino().filter((r) => r.dia === hoje), f = fichaAtual(), tr = trocaInfo(f), b = balancoDia(hoje);
-  const temAlgo = state.treinoAtivo || reg.length || f || b.l.length || sessoesApp().length;
+  const temAlgo = state.treinoAtivo || reg.length || f || b.l.length || sessoesApp().length || pesagens().length;
   if (!temAlgo && !(treinos && treinos.length)) return cartaoFuturo("Treinos e alimentação", "dumbbell", "treinos", "Comece um treino ou anote o que comeu na aba Treinos e alimentação.");
   let h = `<section class="ini-card"><header><h3>${iconSVG("dumbbell")}Treinos e alimentação</h3><button class="ini-link escuro" data-action="set-tab" data-tab="treinos">abrir →</button></header>`;
   if (state.treinoAtivo) h += `<p class="ini-mini"><b>Treino em andamento:</b> ${txtT(state.treinoAtivo.divisao, 40)} · <button class="ini-link escuro" data-action="set-tab" data-tab="treinos">voltar</button></p>`;
@@ -3987,6 +4021,8 @@ function treinosCartaoInicioHTML() {
   else if (!state.treinoAtivo) h += `<p class="ini-mini">Nenhum treino registrado hoje.</p>`;
   at.forEach((r) => { h += `<p class="ini-mini"><b>Extra:</b> ${atividadeLinhaHTML(r.c)}</p>`; });
   if (b.l.length || b.gasto) h += `<p class="ini-mini"><b>Comeu:</b> ${kcalFmt(b.comido)}${b.saldo !== null ? ` · <span class="${b.saldo < 0 ? "neg" : ""}">${b.saldo >= 0 ? "déficit" : "acima"} de ${kcalFmt(Math.abs(b.saldo))}</span>` : ""}</p>`;
+  const ps = pesagens(), pu = ps[ps.length - 1];
+  if (pu) { const q = pesoQuando(pu.em); h += `<p class="ini-mini"><b>Peso:</b> ${kgFmt(pu.kg)} ${q.dia === hoje ? `hoje às ${q.hora}` : `em ${ddmm(q.dia)}`}</p>`; }
   if (f) h += `<p class="ini-mini"><b>Ficha:</b> ${txtT(f.conteudo.nome, 60)}${tr ? ` · <span class="${tr.n < 0 ? "neg" : tr.n <= 7 ? "warn" : ""}">${tr.txt}</span>` : ""}</p>`;
   return h + `</section>`;
 }
@@ -4028,6 +4064,7 @@ function buildTreinosHTML() {
   const hist = todos.filter((r) => r.dia < hoje).slice(0, 10);
   if (hist.length) h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("bars")}Anteriores</h3></header><ul class="ini-list">${hist.map((r) => `<li><span class="ini-when">${ddmm(r.dia)}</span><span>${r.tipo === "treino" ? treinoLinhaHTML(r.c) : atividadeLinhaHTML(r.c)}</span>${r.origem === "app" ? `<button class="del-btn" data-action="tr-sessao-excluir" data-id="${esc(r.id)}" title="Excluir">${iconSVG("trash")}</button>` : ""}</li>`).join("")}</ul></section>`;
   h += `</div><div>`;
+  h += pesoHTML();
   h += alimentacaoHTML();
   // Ficha
   h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("checks")}Ficha atual</h3>${tr ? `<span class="ini-tag ${tr.n < 0 ? "neg" : tr.n <= 7 ? "warn" : ""}">${tr.txt}</span>` : ""}</header>`;
@@ -4054,6 +4091,7 @@ function ligarTreinos() {
   if (ds) ds.addEventListener("change", () => { if (state.treinoAtivo) { state.treinoAtivo.descansoSeg = Number(ds.value) || 90; persist(); render(); } });
   const at = document.getElementById("tr-ativ-form");
   if (at) at.addEventListener("submit", (e) => { e.preventDefault(); const nome = at.querySelector("[name=atividade]").value.trim(); if (!nome) { mostrarAviso("Escreva qual foi a atividade."); return; } state.sessoesTreino = [...sessoesApp(), { id: uid(), tipo: "atividade", dia: at.querySelector("[name=dia]").value || localTodayISO(), atividade: nome, duracao_min: numT(at.querySelector("[name=min]").value), kcal: numT(at.querySelector("[name=kcal]").value), obs: "" }]; persist(); render(); });
+  const ps = document.getElementById("ps-form"); if (ps) ps.addEventListener("submit", registrarPeso);
   const al = document.getElementById("al-form"); if (al) al.addEventListener("submit", addRefeicao);
   const ab = document.getElementById("al-base-form");
   if (ab) { ["input", "change"].forEach((ev) => ab.addEventListener(ev, () => atualizarFormBase(ab))); ab.addEventListener("submit", addDaBase); }
@@ -4071,6 +4109,7 @@ function acaoTreino(action, el) {
   else if (action === "tr-encerrar") encerrarTreino();
   else if (action === "tr-descartar") descartarTreino();
   else if (action === "tr-sessao-excluir") { const s = sessoesApp().find((x) => x.id === el.dataset.id); if (s && confirm("Excluir este registro?")) { state.sessoesTreino = sessoesApp().filter((x) => x.id !== s.id); persist(); render(); } }
+  else if (action === "tr-peso-excluir") { const p = pesagens().find((x) => x.id === el.dataset.id); if (p && confirm(`Excluir a pesagem de ${kgFmt(p.kg)} (${ddmm(pesoQuando(p.em).dia)} às ${pesoQuando(p.em).hora})?`)) { state.pesagens = state.pesagens.filter((x) => x.id !== p.id); persist(); render(); } }
   else if (action === "al-usar") usarPronta(el.dataset.id);
   else if (action === "tr-futebol") { const o = FUTEBOL_OPCOES.find((x) => x.id === el.dataset.id); if (o) { state.sessoesTreino = [...sessoesApp(), { id: uid(), tipo: "atividade", dia: localTodayISO(), atividade: `Futebol society (${o.rotulo})`, duracao_min: o.min, kcal: o.kcal, obs: "" }]; persist(); render(); mostrarAviso(`Futebol anotado: ${o.min} min, ${o.kcal} kcal a mais no gasto de hoje.`); } }
   else if (action === "al-marmita") { const m = marmitaDaSemana(); if (m) anotar(`${m.nome} (marmita)`, m.kcal, m.prot); }
