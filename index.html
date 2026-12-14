@@ -522,6 +522,10 @@
   .edu-balao p { margin: 6px 0; line-height: 1.45; }
   .edu-topo { display: flex; justify-content: space-between; align-items: center; color: #1D4ED8; }
   :root[data-theme="dark"] .edu-topo { color: #93C5FD; }
+  .edu-min { position: absolute; left: 66px; bottom: 86px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft); font: 700 14px/1 var(--font); cursor: pointer; padding: 0; box-shadow: 0 2px 6px rgba(15,23,42,.18); }
+  .edu.mini .edu-btn { width: 40px; height: 44px; opacity: .85; }
+  .edu.mini .edu-svg * { animation: none !important; }
+  .edu-x-min { font-size: 18px; margin-right: 6px; }
   .edu-x { background: none; border: 0; font-size: 20px; line-height: 1; color: var(--ink-soft); cursor: pointer; }
   .edu-nota { font-size: 11px !important; color: var(--ink-soft); border-top: 1px dashed var(--line); padding-top: 6px; }
   @media (max-width: 1100px) { .ini-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ini-fin { grid-column: span 2; grid-row: auto; } }
@@ -545,6 +549,8 @@
     .ini-fin-kpis b { font-size: 14px; }
     .edu { left: 12px; bottom: 12px; }
     .edu-btn { width: 70px; height: 77px; }
+    .edu-min { left: 50px; bottom: 66px; }
+    .edu.mini .edu-btn { width: 36px; height: 40px; }
   }
   /* Tarefas do dia */
   .ini-link.escuro { color: var(--ink-soft); }
@@ -962,9 +968,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.14-leme-e";
+const APP_VERSAO = "2026.12.14-leme-f";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.14-leme-f", "A Auditoria volta a corrigir a categoria ou a meta de um lançamento mesmo com o mês fechado, sem reabrir o mês e sem mexer no valor. O Edu Cação pode ser minimizado, e o app lembra a escolha neste aparelho."],
   ["2026.12.14-leme-e", "Controle de água na aba Treinos e alimentação: meta do dia (35 ml por kg do seu último peso, ou a que você escolher), botões de copo e garrafa e cada registro com a hora."],
   ["2026.12.14-leme-d", "Peso do dia na aba Treinos e alimentação: cada pesagem fica guardada com a data e a hora em que você registra, com o histórico e a diferença para a anterior."],
   ["2026.12.13-leme-c", "Atividade extra com o futebol society em três toques prontos: jogou pouco (45 min), normal (1 hora) ou jogou muito (1h20), já com as calorias."],
@@ -2697,13 +2704,14 @@ function deleteCategory(id) {
 function applyAudit(txId, kind) {
   const f = auditoriaFindings().find((x) => x.t.id === txId && x.kind === kind);
   if (!f || !f.acao) return;
-  if (isDateLocked(f.t.date)) { alert("Esse mês está fechado. Reabra o mês para corrigir."); return; }
+  const fechado = isDateLocked(f.t.date);
   state.transactions = state.transactions.map((t) => {
     if (t.id !== txId) return t;
     if (f.acao.tipo === "cat") return { ...t, categoryId: f.acao.valor, bichoIds: isCatPet(f.acao.valor) ? (t.bichoIds || []) : [] };
     return { ...t, plannedItemId: f.acao.valor };
   });
   persist(); render();
+  if (fechado && typeof mostrarAviso === "function") mostrarAviso("Classificação corrigida. O mês continua fechado e o valor não mudou.");
 }
 
 function ignoreAudit(txId, kind) { state.auditIgnorados[`${txId}|${kind}`] = true; persist(); render(); }
@@ -3323,16 +3331,21 @@ function eduDicas(d) {
   return dicas.slice(0, 3);
 }
 
+// Minimizado: vira um botão pequeno no canto; a escolha fica guardada neste aparelho.
+function eduMinimizado() { try { return localStorage.getItem("lc-edu-min") === "1"; } catch (e) { return false; } }
+function eduMini(sim) { try { localStorage.setItem("lc-edu-min", sim ? "1" : "0"); if (sim) localStorage.setItem("lc-edu-visto", localTodayISO()); } catch (e) {} eduAberto = sim ? false : null; if (!sim) eduAberto = false; render(); }
 function eduHTML(d) {
+  if (eduMinimizado()) return `<div class="edu mini"><button class="edu-btn" data-action="edu-max" aria-label="Mostrar o Edu Cação" title="Mostrar o Edu Cação">${EDU_SVG}</button></div>`;
   let aberto = eduAberto;
   if (aberto === null) { try { aberto = localStorage.getItem("lc-edu-visto") !== localTodayISO(); } catch (e) { aberto = false; } }
   const dicas = eduDicas(d);
   let h = `<div class="edu ${aberto ? "aberto" : ""}">`;
   if (aberto) {
-    h += `<div class="edu-balao" role="dialog" aria-label="Dicas do Edu Cação"><div class="edu-topo"><b>Edu Cação</b><button class="edu-x" data-action="edu-fechar" aria-label="Fechar">×</button></div>`;
+    h += `<div class="edu-balao" role="dialog" aria-label="Dicas do Edu Cação"><div class="edu-topo"><b>Edu Cação</b><span><button class="edu-x edu-x-min" data-action="edu-min" aria-label="Minimizar o Edu Cação" title="Minimizar">–</button><button class="edu-x" data-action="edu-fechar" aria-label="Fechar">×</button></span></div>`;
     dicas.forEach((t) => { h += `<p>${t}</p>`; });
     h += briefing ? `<p class="edu-nota">Com o briefing ${briefingQuando()} e os números do app.</p></div>` : `<p class="edu-nota">Quando o briefing da manhã estiver ligado, eu trago os comentários dele também.</p></div>`;
   }
+  if (!aberto) h += `<button class="edu-min" data-action="edu-min" aria-label="Minimizar o Edu Cação" title="Minimizar">–</button>`;
   h += `<button class="edu-btn" data-action="edu-toggle" aria-label="Edu Cação, seu assistente">${EDU_SVG}${!aberto && dicas.length ? `<span class="edu-n">${dicas.length}</span>` : ""}</button></div>`;
   return h;
 }
@@ -5740,7 +5753,8 @@ function reportAuditoria() {
       const t = x.t, trava = isDateLocked(t.date);
       h += `<div class="audit-row"><div style="flex:1;min-width:200px;"><div><span class="muted">${ddmm(t.date)}</span> <b>${esc(t.description)}</b> <span class="${t.type === "receita" ? "green" : "red"}">${t.type === "receita" ? "+" : "-"}${brl(t.value)}</span></div>`;
       h += `<div class="hint" style="margin:2px 0 0;"><b>${esc(x.titulo)}.</b> ${esc(x.motivo)}</div></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">`;
-      if (x.acao) h += trava ? `<span class="muted" title="Mês fechado">🔒</span>` : `<button class="btn btn-primary" style="font-size:11px;padding:4px 9px;" data-action="audit-apply" data-id="${t.id}" data-kind="${x.kind}">${x.acao.tipo === "cat" ? `Mudar p/ ${esc((catById(x.acao.valor) || {}).name || "")}` : "Vincular à meta"}</button>`;
+      if (trava) h += `<span class="muted" title="Mês fechado: a Auditoria corrige só a classificação">🔒</span>`;
+      if (x.acao) h += `<button class="btn btn-primary" style="font-size:11px;padding:4px 9px;" data-action="audit-apply" data-id="${t.id}" data-kind="${x.kind}">${x.acao.tipo === "cat" ? `Mudar p/ ${esc((catById(x.acao.valor) || {}).name || "")}` : "Vincular à meta"}</button>`;
       if (!x.acao && !trava) h += `<button class="btn btn-outline" style="font-size:11px;padding:4px 9px;" data-action="edit-tx" data-id="${t.id}">✏️ Editar</button>`;
       h += `<button class="btn btn-outline" style="font-size:11px;padding:4px 9px;" data-action="audit-ignore" data-id="${t.id}" data-kind="${x.kind}">Ignorar</button></div></div>`;
     });
@@ -6068,6 +6082,8 @@ function attachListeners() {
       else if (action === "quick-launch") { quickLaunchPlannedItem(el.dataset.id, Number(el.dataset.year), Number(el.dataset.month)); }
       else if (action === "set-tab") { state.activeTab = el.dataset.tab; render(); window.scrollTo(0, 0); }
       else if (action === "edu-toggle") { const ab = document.querySelector(".edu.aberto"); eduAberto = !ab; if (!eduAberto) { try { localStorage.setItem("lc-edu-visto", localTodayISO()); } catch (e) {} } render(); }
+      else if (action === "edu-min") { eduMini(true); }
+      else if (action === "edu-max") { eduMini(false); }
       else if (action === "tarefa-feita") { marcarTarefa(el.dataset.id, el.dataset.dia); }
       else if (action.startsWith("tr-") || action.startsWith("al-")) { acaoTreino(action, el); }
       else if (action === "frente-editar") { frenteEditando = el.dataset.id; render(); }
