@@ -13,7 +13,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Leme" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%230E2F44'/%3E%3Cg transform='translate%286 6%29 scale%28.75%29' fill='none' stroke-linecap='round'%3E%3Ccircle cx='24' cy='24' r='13' stroke='%23F1E4C3' stroke-width='3.4'/%3E%3Cpath d='M28.25 25.76L41.55 31.27M25.76 28.25L31.27 41.55M22.24 28.25L16.73 41.55M19.75 25.76L6.45 31.27M19.75 22.24L6.45 16.73M22.24 19.75L16.73 6.45M25.76 19.75L31.27 6.45M28.25 22.24L41.55 16.73' stroke='%23D9B25C' stroke-width='3'/%3E%3Cg fill='%23D9B25C' stroke='none'%3E%3Ccircle cx='42.85' cy='31.81' r='2.3'/%3E%3Ccircle cx='31.81' cy='42.85' r='2.3'/%3E%3Ccircle cx='16.19' cy='42.85' r='2.3'/%3E%3Ccircle cx='5.15' cy='31.81' r='2.3'/%3E%3Ccircle cx='5.15' cy='16.19' r='2.3'/%3E%3Ccircle cx='16.19' cy='5.15' r='2.3'/%3E%3Ccircle cx='31.81' cy='5.15' r='2.3'/%3E%3Ccircle cx='42.85' cy='16.19' r='2.3'/%3E%3C/g%3E%3Ccircle cx='24' cy='24' r='4.4' fill='%232FB7A6' stroke='none'/%3E%3C/g%3E%3C/svg%3E" />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
 <style>
   :root {
     --cover: #1E293B;
@@ -888,6 +889,67 @@
   .br-noticias small { font-size: 12.5px; color: var(--ink-soft); line-height: 1.45; }
   a.br-link { color: inherit; text-decoration: underline; text-decoration-color: rgba(127,127,127,.5); text-underline-offset: 2px; }
   a.br-link:hover { text-decoration-color: currentColor; }
+
+  /* ===== Kit visual do Leme (leme-j): logo, fundos náuticos e o Edu Cação desenhado ===== */
+  .logo-img { display: inline-block; line-height: 0; flex: none; }
+  .logo-img img { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .logo-img .lg-claro { display: none; }
+  .side-brand .brand .logo-symbol { width: 46px; height: 46px; }
+  .login-brand .logo-img { width: 76px; height: 76px; }
+  .login-brand .logo-img .lg-claro { display: block; }
+  .login-brand .logo-img .lg-escuro { display: none; }
+  :root[data-theme="dark"] .login-brand .logo-img .lg-claro { display: none; }
+  :root[data-theme="dark"] .login-brand .logo-img .lg-escuro { display: block; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .login-brand .logo-img .lg-claro { display: none; } :root:not([data-theme="light"]) .login-brand .logo-img .lg-escuro { display: block; } }
+
+  .edu-pose { display: inline-block; height: var(--eh, 76px); line-height: 0; flex: none; }
+  .edu-pose img { height: 100%; width: auto; display: block; }
+  .edu-pose .ep-escuro { display: none; }
+  .edu-pose.sobre-escuro .ep-claro { display: none; }
+  .edu-pose.sobre-escuro .ep-escuro { display: block; }
+  :root[data-theme="dark"] .edu-pose .ep-claro { display: none; }
+  :root[data-theme="dark"] .edu-pose .ep-escuro { display: block; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .edu-pose .ep-claro { display: none; } :root:not([data-theme="light"]) .edu-pose .ep-escuro { display: block; } }
+  .edu-btn { width: auto; height: auto; display: inline-flex; align-items: flex-end; }
+  .edu-btn .edu-pose { height: 104px; }
+  .edu-btn:hover .edu-pose { animation: edu-boia .7s ease-out; }
+  @keyframes edu-boia { 0%, 100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-6px) rotate(-3deg); } 70% { transform: translateY(-2px) rotate(1deg); } }
+  .edu.mini .edu-btn { width: auto; height: auto; }
+  .edu.mini .edu-btn .edu-pose { height: 46px; }
+  .edu-momento { display: flex; align-items: center; gap: 14px; margin: 4px 0 8px; }
+  .edu-momento p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+  .edu-momento b { color: var(--ink); }
+  .edu-momento.compacto { gap: 10px; }
+  .edu-momento.compacto .edu-pose { height: 58px; }
+  .edu-momento.compacto p { font-size: 13px; }
+
+  /* Fundo náutico: só cabeçalho, login e estados vazios; a arte fica à direita e o texto no creme liso */
+  .ini-head.hero { min-height: 168px; background: linear-gradient(90deg, #F5EAD2 0%, #F5EAD2 36%, rgba(245,234,210,0) 72%), url("img/fundo-claro-1600.webp") right bottom / auto 100% no-repeat, #F5EAD2; }
+  :root[data-theme="dark"] .ini-head.hero { background: linear-gradient(90deg, #04283A 0%, #04283A 36%, rgba(4,40,58,0) 72%), url("img/fundo-escuro-1600.webp") right bottom / auto 100% no-repeat, #04283A; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ini-head.hero { background: linear-gradient(90deg, #04283A 0%, #04283A 36%, rgba(4,40,58,0) 72%), url("img/fundo-escuro-1600.webp") right bottom / auto 100% no-repeat, #04283A; } }
+  .vazio-nautico { position: relative; min-height: 150px; padding-right: 30%; display: flex; align-items: center; background: linear-gradient(90deg, #F5EAD2 0%, #F5EAD2 45%, rgba(245,234,210,0) 80%), url("img/fundo-claro-900.webp") right bottom / auto 100% no-repeat, #F5EAD2; }
+  .vazio-nautico .edu-momento { margin: 0; }
+  .vazio-nautico .edu-momento p { color: #17303C; }
+  :root[data-theme="dark"] .vazio-nautico { background: linear-gradient(90deg, #04283A 0%, #04283A 45%, rgba(4,40,58,0) 80%), url("img/fundo-escuro-900.webp") right bottom / auto 100% no-repeat, #04283A; }
+  :root[data-theme="dark"] .vazio-nautico .edu-momento p { color: #E8DCC2; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .vazio-nautico { background: linear-gradient(90deg, #04283A 0%, #04283A 45%, rgba(4,40,58,0) 80%), url("img/fundo-escuro-900.webp") right bottom / auto 100% no-repeat, #04283A; } :root:not([data-theme="light"]) .vazio-nautico .edu-momento p { color: #E8DCC2; } }
+  body:has(.login-box) { min-height: 100vh; background: #0B3042 url("img/fundo-escuro-1600.webp") center bottom / cover no-repeat; }
+
+  @media (max-width: 760px) {
+    .edu-btn .edu-pose { height: 80px; }
+    .edu.mini .edu-btn .edu-pose { height: 40px; }
+    .side-brand .brand .logo-symbol { width: 34px; height: 34px; }
+    /* no celular a arte encosta à direita na altura do cabeçalho: o leme aparece inteiro */
+    .ini-head.hero { background: linear-gradient(180deg, #F5EAD2 0%, #F5EAD2 42%, rgba(245,234,210,.6) 70%, rgba(245,234,210,0) 100%), url("img/fundo-claro-900.webp") right bottom / auto 100% no-repeat, #F5EAD2; }
+    :root[data-theme="dark"] .ini-head.hero { background: linear-gradient(180deg, #04283A 0%, #04283A 42%, rgba(4,40,58,.6) 70%, rgba(4,40,58,0) 100%), url("img/fundo-escuro-900.webp") right bottom / auto 100% no-repeat, #04283A; }
+    .vazio-nautico { padding-right: 18px; padding-bottom: 64px; align-items: flex-start; background-size: auto, auto 46%, auto; }
+    body:has(.login-box) { background: #0B3042 url("img/fundo-escuro-900.webp") right bottom / auto 42% no-repeat; }
+  }
+  @media (max-width: 760px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ini-head.hero { background: linear-gradient(180deg, #04283A 0%, #04283A 42%, rgba(4,40,58,.6) 70%, rgba(4,40,58,0) 100%), url("img/fundo-escuro-900.webp") right bottom / auto 100% no-repeat, #04283A; } }
+  @media (prefers-reduced-motion: reduce) { .edu-btn:hover .edu-pose { animation: none; } }
+  .edu-momento.vazio-nautico p { color: #17303C; }
+  :root[data-theme="dark"] .edu-momento.vazio-nautico p { color: #E8DCC2; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .edu-momento.vazio-nautico p { color: #E8DCC2; } }
   /* Notas pessoais */
   .nt-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
   @media (max-width: 860px) { .nt-grid { grid-template-columns: minmax(0, 1fr); } }
@@ -1009,9 +1071,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.15-notas";
+const APP_VERSAO = "2026.12.15-leme-j";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.15-leme-j", "Visual novo do Leme: logo novo no menu e na entrada, ícones novos do app, fundos náuticos no cabeçalho do Início, na tela de entrada e nas telas vazias, e o Edu Cação redesenhado aparece para ajudar quando algo está vazio e para comemorar quando você fecha as tarefas ou o treino do dia."],
   ["2026.12.15-notas", "Aba Notas, para anotar o que você pensa e sente e levar à terapia: cada nota guarda a data e a hora, pode ser marcada para levar na próxima sessão ou como já conversada, e há um filtro só com as que ainda não foram conversadas. Ficam numa tabela própria, só da sua conta, e não aparecem no Início, no briefing nem no backup geral."],
   ["2026.12.15-revisao", "Revisão de segurança e erros: textos com aspas não quebram mais os campos; quando o Claude, o Livro-Caixa ou outro aparelho grava ao mesmo tempo, o app junta as duas versões em vez de travar em conflito; as datas sugeridas acompanham o dia se o app ficar aberto depois da meia-noite; água, peso e hora do treino seguem o horário de Brasília; o fator da musculação pode ser ajustado junto do gasto base; a biblioteca do Supabase é conferida antes de rodar; ao voltar para o app, o briefing e o que foi anotado pelo chat atualizam."],
   ["2026.12.14-leme-i", "O briefing do dia mostra todas as notícias gravadas no resumo da manhã, com o título como link para a matéria (abre em outra aba), e não corta mais as listas do Diário Oficial, da agenda e dos e-mails."],
@@ -3394,7 +3457,17 @@ const PAINEL_ABAS = [
   { tab: "notas", nome: "Notas", ic: "note" },
 ];
 
-const EDU_SVG = `<svg class="edu-svg" viewBox="0 0 120 132" aria-hidden="true"><ellipse class="edu-sombra" cx="60" cy="129" rx="34" ry="3"/><g class="edu-corpo"><path d="M20 132C20 104 36 90 60 90S100 104 100 132Z" fill="#fff" stroke="#CBD5E1" stroke-width="1.5"/><path d="M45 91 60 106 75 91 69 89 60 98 51 89Z" fill="#1E3A8A"/><rect x="28" y="96" width="8" height="36" rx="3" fill="#1E3A8A"/><rect x="84" y="96" width="8" height="36" rx="3" fill="#1E3A8A"/><path d="M58 116h5v4h-5z" fill="#1E3A8A"/><path d="M55 112q4-2 6 1 2-3 6-1v8q-4-2-6 1-2-3-6-1z" fill="none" stroke="#1E3A8A" stroke-width="1.6"/><path d="M22 106q-8 8-6 22 6 3 10 0 0-12 6-18z" fill="#3B82F6"/><g class="edu-braco"><path d="M96 104q10-6 12-20l-8-3q-2 10-10 15z" fill="#3B82F6"/><rect x="99" y="72" width="11" height="12" rx="5" fill="#3B82F6"/><rect x="102" y="62" width="5" height="12" rx="2.5" fill="#60A5FA"/></g><g class="edu-cabeca"><path class="edu-barbatana" d="M32 40 6 26 26 56Z" fill="#2563EB"/><path d="M60 4C88 4 101 30 101 52S85 93 60 93 19 76 19 52 32 4 60 4Z" fill="#3B82F6"/><path d="M24 58C40 69 80 69 96 58 96 80 80 95 60 95S24 80 24 58Z" fill="#F1F5F9"/><path d="M24 50q4 5 3 11M28 48q4 5 3 11M32 47q4 5 3 11" fill="none" stroke="#1E40AF" stroke-width="1.6" stroke-linecap="round"/><path d="M35 64Q60 98 85 64Q60 73 35 64Z" fill="#7F1D1D"/><ellipse cx="60" cy="84" rx="12" ry="5" fill="#F9A8B4"/><path d="M41 67l3 5 3-4 3 5 3-4 3 5 4-5 4 5 3-5 3 4 3-5 3 4 3-5z" fill="#fff"/><g class="edu-olhos"><circle cx="46" cy="44" r="9.5" fill="#fff"/><circle cx="74" cy="44" r="9.5" fill="#fff"/><circle class="edu-iris" cx="47" cy="45" r="5.5" fill="#5B3A1E"/><circle class="edu-iris" cx="75" cy="45" r="5.5" fill="#5B3A1E"/><circle cx="47" cy="45" r="3" fill="#111"/><circle cx="75" cy="45" r="3" fill="#111"/><circle cx="48.5" cy="43" r="1.4" fill="#fff"/><circle cx="76.5" cy="43" r="1.4" fill="#fff"/></g><rect x="33" y="32" width="26" height="24" rx="5" fill="none" stroke="#111827" stroke-width="3"/><rect x="61" y="32" width="26" height="24" rx="5" fill="none" stroke="#111827" stroke-width="3"/><path d="M59 40h2M33 38 24 36M87 38l7-3" stroke="#111827" stroke-width="3" stroke-linecap="round"/><path d="M38 26q7-6 15-2M67 24q8-4 15 2" fill="none" stroke="#0F172A" stroke-width="3.4" stroke-linecap="round"/></g></g></svg>`;
+// Edu Cação do kit visual (14/12): imagens em img/, versão limpa em fundo claro e com contorno em fundo escuro.
+// Tarefas, agenda e treino vieram desenhados maiores; o fator abaixo iguala o tamanho do personagem na tela.
+const EDU_POSE_H = { acenando: 1, comemorando: 1, educacao: 1, financeiro: 1, agenda: 1.08, tarefas: 1.08, treino: 1.08 };
+function eduImg(pose, h, cls) {
+  const p = EDU_POSE_H[pose] ? pose : "acenando", hh = Math.round(h * EDU_POSE_H[p]);
+  return `<span class="edu-pose ${cls || ""}" style="--eh:${hh}px" aria-hidden="true"><img class="ep-claro" src="img/edu-${p}.webp" alt="" decoding="async" /><img class="ep-escuro" src="img/edu-${p}-contorno.webp" alt="" decoding="async" /></span>`;
+}
+// Um momento do Edu: a pose ao lado de uma frase curta (estados vazios e comemorações).
+function eduMomento(pose, texto, cls) {
+  return `<div class="edu-momento ${cls || ""}">${eduImg(pose, 76)}<p>${texto}</p></div>`;
+}
 let eduAberto = null; // null = decide pelo dia (abre sozinho uma vez por dia)
 
 function painelDemo() { return !!window.__PAINEL_DEMO; }
@@ -3461,7 +3534,7 @@ function eduDicas(d) {
 function eduMinimizado() { try { return localStorage.getItem("lc-edu-min") === "1"; } catch (e) { return false; } }
 function eduMini(sim) { try { localStorage.setItem("lc-edu-min", sim ? "1" : "0"); if (sim) localStorage.setItem("lc-edu-visto", localTodayISO()); } catch (e) {} eduAberto = sim ? false : null; if (!sim) eduAberto = false; render(); }
 function eduHTML(d) {
-  if (eduMinimizado()) return `<div class="edu mini"><button class="edu-btn" data-action="edu-max" aria-label="Mostrar o Edu Cação" title="Mostrar o Edu Cação">${EDU_SVG}</button></div>`;
+  if (eduMinimizado()) return `<div class="edu mini"><button class="edu-btn" data-action="edu-max" aria-label="Mostrar o Edu Cação" title="Mostrar o Edu Cação">${eduImg("acenando", 100, "edu-flut")}</button></div>`;
   let aberto = eduAberto;
   if (aberto === null) { try { aberto = localStorage.getItem("lc-edu-visto") !== localTodayISO(); } catch (e) { aberto = false; } }
   const dicas = eduDicas(d);
@@ -3472,7 +3545,7 @@ function eduHTML(d) {
     h += briefing ? `<p class="edu-nota">Com o briefing ${briefingQuando()} e os números do app.</p></div>` : `<p class="edu-nota">Quando o briefing da manhã estiver ligado, eu trago os comentários dele também.</p></div>`;
   }
   if (!aberto) h += `<button class="edu-min" data-action="edu-min" aria-label="Minimizar o Edu Cação" title="Minimizar">–</button>`;
-  h += `<button class="edu-btn" data-action="edu-toggle" aria-label="Edu Cação, seu assistente">${EDU_SVG}${!aberto && dicas.length ? `<span class="edu-n">${dicas.length}</span>` : ""}</button></div>`;
+  h += `<button class="edu-btn" data-action="edu-toggle" aria-label="Edu Cação, seu assistente">${eduImg("acenando", 100, "edu-flut")}${!aberto && dicas.length ? `<span class="edu-n">${dicas.length}</span>` : ""}</button></div>`;
   return h;
 }
 
@@ -3557,7 +3630,7 @@ function buildInicioHTML() {
   // Reservas
   const caix = state.caixinhas || [];
   h += `<section class="ini-card"><header><h3>${iconSVG("bank")}Reservas</h3><span class="ini-tag">${brl(totalReservado())}</span></header>`;
-  if (!caix.length) h += `<p class="ini-mini">Nenhuma caixinha criada ainda. Dá pra criar na aba Reservas.</p>`;
+  if (!caix.length) h += eduMomento("financeiro", "Nenhuma caixinha criada ainda. Dá pra criar na aba Reservas.", "compacto");
   else {
     caix.slice(0, 4).forEach((c) => {
       const sal = saldoCaixinha(c.id), p = c.meta ? Math.max(0, Math.min(100, (sal / c.meta) * 100)) : null;
@@ -3652,6 +3725,7 @@ function tarefasCartaoHTML() {
   const hoje = localTodayISO(), lista = tarefasDoDia(hoje), feitas = lista.filter((x) => x.feita).length;
   let h = `<section class="ini-card"><header><h3>${iconSVG("checks")}Tarefas do dia</h3><button class="ini-link escuro" data-action="set-tab" data-tab="tarefas">${lista.length ? `${feitas} de ${lista.length} →` : "abrir →"}</button></header>`;
   if (!lista.length) h += `<p class="ini-mini">Nada marcado para hoje. Dá pra criar tarefas, até as que se repetem, na aba Tarefas do dia.</p>`;
+  else if (feitas === lista.length) h += eduMomento("comemorando", `Tudo feito hoje: <b>${lista.length} de ${lista.length}</b>.`, "compacto");
   else h += `<ul class="ini-list tf-lista">${lista.slice(0, 6).map((x) => itemTarefaHTML(x, true)).join("")}</ul>${lista.length > 6 ? `<p class="ini-mini">e mais ${lista.length - 6}</p>` : ""}`;
   return h + `</section>`;
 }
@@ -3660,7 +3734,8 @@ function buildTarefasHTML() {
   let h = `<div class="ini"><header class="ini-head"><div><p class="ini-date">${esc(dataExtenso(dv))}</p><h1>Tarefas do dia</h1></div>${lista.length ? `<p class="tf-placar"><b>${feitas}</b> de ${lista.length} feitas</p>` : ""}</header>`;
   h += `<div class="dia-nav-wrap">${navDiaHTML("tarefas", dv, "")}</div>`;
   h += `<div class="tf-grid"><section class="ini-card"><header><h3>${iconSVG("checks")}${dv === hoje ? "Hoje" : dv < hoje ? `Em ${ddmm(dv)}` : `Para ${ddmm(dv)}`}</h3></header>`;
-  h += lista.length ? `<ul class="ini-list tf-lista">${lista.map((x) => itemTarefaHTML(x, false)).join("")}</ul>` : `<p class="ini-mini">${dv === hoje ? "Nada para hoje. Crie a primeira tarefa ao lado." : `Nenhuma tarefa ${dv < hoje ? "neste dia" : "marcada para esse dia"}.`}</p>`;
+  if (lista.length && feitas === lista.length && dv === hoje) h += eduMomento("comemorando", "Tudo feito hoje. Bom trabalho!");
+  h += lista.length ? `<ul class="ini-list tf-lista">${lista.map((x) => itemTarefaHTML(x, false)).join("")}</ul>` : dv === hoje ? eduMomento("tarefas", "Nada para hoje. Crie a primeira tarefa ao lado.", "vazio-nautico") : `<p class="ini-mini">Nenhuma tarefa ${dv < hoje ? "neste dia" : "marcada para esse dia"}.</p>`;
   if (dv < hoje && lista.length) h += `<p class="ini-mini">Você ainda pode marcar ou desmarcar o que fez neste dia.</p>`;
   h += `</section><section class="ini-card"><header><h3>${iconSVG("plus")}Nova tarefa</h3></header>`;
   h += `<form id="tarefa-form" class="tf-form" data-repete="${novaTarefa.repete}">`;
@@ -4488,11 +4563,12 @@ function buildTreinosHTML() {
   const divs = f && Array.isArray(f.conteudo.divisoes) ? f.conteudo.divisoes : [];
   h += `<section class="ini-card tr-comecar"><header><h3>${iconSVG("dumbbell")}Treinar agora</h3></header><div class="tr-divs">`;
   divs.slice(0, 7).forEach((dv) => { h += `<button class="btn btn-primary" data-action="tr-comecar" data-div="${esc(String(dv.nome))}">Treino ${txtT(dv.nome, 12)}<small>${txtT(dv.foco, 40)}</small></button>`; });
-  h += `<button class="btn btn-outline" data-action="tr-comecar" data-div="">Treino livre</button></div><p class="ini-mini">Marca o início e o fim, conta o descanso entre as séries e guarda os pesos.</p></section>`;
+  h += `<button class="btn btn-outline" data-action="tr-comecar" data-div="">Treino livre</button></div><p class="ini-mini">Marca o início e o fim, conta o descanso entre as séries e guarda os pesos.</p>${reg.length ? "" : eduMomento("treino", "Nada lançado hoje ainda. Escolha o treino acima ou lance a bike mais abaixo.", "compacto")}</section>`;
   // Hoje
   const t = reg.filter((r) => r.tipo === "treino"), at = reg.filter((r) => r.tipo === "atividade");
   if (t.length || at.length) {
     h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("checks")}Feito hoje</h3></header>`;
+    if (t.length) h += eduMomento("comemorando", "Treino de hoje feito!", "compacto");
     t.forEach((r) => {
       h += `<p class="tr-titulo">${treinoLinhaHTML(r.c)}</p>`;
       if (Array.isArray(r.c.exercicios) && r.c.exercicios.length) h += `<ul class="ini-list">${r.c.exercicios.slice(0, 15).map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${[x.series && x.reps ? `${txtT(x.series, 6)}×${txtT(x.reps, 10)}` : x.series ? `${txtT(x.series, 6)} séries` : "", x.carga ? txtT(x.carga, 16) : ""].filter(Boolean).join(" · ")}</small></li>`).join("")}</ul>`;
@@ -4614,12 +4690,12 @@ function buildAgendaHTML() {
       h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("news")}Briefing do dia</h3></header>${briefingBloco("briefing")}</section>`;
     } finally { briefing = salvo; }
   } else if (d !== hoje) {
-    h += `<section class="ini-card breve" style="max-width:640px;"><p class="ini-mini" style="font-size:14px;">Não há resumo da manhã gravado para ${ddmm(d)}.</p>${briefings.length ? `<p class="ini-mini">Os resumos guardados começam em ${ddmm(briefings[briefings.length - 1].dia)}.</p>` : ""}</section>`;
+    h += `<section class="ini-card breve vazio-nautico" style="max-width:640px;">${eduMomento("agenda", `Não há resumo da manhã gravado para ${ddmm(d)}.${briefings.length ? ` Os resumos guardados começam em ${ddmm(briefings[briefings.length - 1].dia)}.` : ""}`)}</section>`;
   } else if (painelDemo()) {
     const b = demoBlocos();
     h += `<div class="tf-grid"><section class="ini-card"><header><h3>${iconSVG("calendar")}Agenda</h3><span class="ini-tag">exemplo</span></header>${b.agenda}</section><section class="ini-card"><header><h3>${iconSVG("mail")}E-mails que pedem você</h3><span class="ini-tag">exemplo</span></header>${b.emails}</section></div>`;
   } else {
-    h += `<section class="ini-card breve" style="max-width:640px;"><p class="ini-mini" style="font-size:14px;">Seus compromissos da semana e os e-mails que pedem resposta chegam aqui todo dia, resumidos pelo Claude no briefing da manhã. O painel só mostra; nada é enviado daqui.</p><p class="ini-mini">O primeiro resumo ainda não chegou.</p></section>`;
+    h += `<section class="ini-card breve vazio-nautico" style="max-width:640px;">${eduMomento("agenda", "Seus compromissos da semana e os e-mails que pedem resposta chegam aqui todo dia, resumidos pelo Claude no briefing da manhã. O painel só mostra; nada é enviado daqui. O primeiro resumo ainda não chegou.")}</section>`;
   }
   return h + `</div>`;
 }
@@ -6407,13 +6483,8 @@ function pairedBars(items, tipo) {
 // Símbolo: livro aberto (geometria simples) + barras ascendentes + seta de crescimento discreta.
 // Usa currentColor no livro e variáveis CSS nas barras/seta; a classe "logo-mono" deixa tudo em uma cor só.
 function logoSymbol(extraClass) {
-  // Símbolo do Leme: a roda do leme de um barco, com o centro na cor do mar.
-  return `<svg class="logo-symbol ${extraClass || ""}" viewBox="0 0 48 48" role="img" aria-label="Leme" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <circle class="lg-aro" cx="24" cy="24" r="13" stroke-width="3.2"/>
-    <path class="lg-raios" d="M28.25 25.76L41.55 31.27M25.76 28.25L31.27 41.55M22.24 28.25L16.73 41.55M19.75 25.76L6.45 31.27M19.75 22.24L6.45 16.73M22.24 19.75L16.73 6.45M25.76 19.75L31.27 6.45M28.25 22.24L41.55 16.73" stroke-width="2.8"/>
-    <g class="lg-punhos" stroke="none"><circle cx="42.85" cy="31.81" r="2.3"/><circle cx="31.81" cy="42.85" r="2.3"/><circle cx="16.19" cy="42.85" r="2.3"/><circle cx="5.15" cy="31.81" r="2.3"/><circle cx="5.15" cy="16.19" r="2.3"/><circle cx="16.19" cy="5.15" r="2.3"/><circle cx="31.81" cy="5.15" r="2.3"/><circle cx="42.85" cy="16.19" r="2.3"/></g>
-    <circle class="lg-centro" cx="24" cy="24" r="4.4" stroke="none"/>
-  </svg>`;
+  // Símbolo do Leme (kit visual): marinho para fundo claro, creme e dourado para fundo escuro.
+  return `<span class="logo-symbol logo-img ${extraClass || ""}" role="img" aria-label="Leme"><img class="lg-claro" src="img/leme-logo.svg" alt="" /><img class="lg-escuro" src="img/leme-logo-escuro.svg" alt="" /></span>`;
 }
 
 function logoFull() {
