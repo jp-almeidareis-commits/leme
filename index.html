@@ -888,6 +888,27 @@
   .br-noticias small { font-size: 12.5px; color: var(--ink-soft); line-height: 1.45; }
   a.br-link { color: inherit; text-decoration: underline; text-decoration-color: rgba(127,127,127,.5); text-underline-offset: 2px; }
   a.br-link:hover { text-decoration-color: currentColor; }
+  /* Notas pessoais */
+  .nt-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .nt-grid { grid-template-columns: minmax(0, 1fr); } }
+  textarea.nt-texto-ed { resize: vertical; font: inherit; font-size: 14px; line-height: 1.5; min-height: 120px; }
+  .nt-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+  .nt-aviso { margin-top: 10px; }
+  .nt-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .nt-filtro { font: 500 12px var(--font); padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-soft); cursor: pointer; }
+  .nt-filtro small { opacity: .7; margin-left: 2px; }
+  .nt-filtro.ativo { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .nt-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .nt-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .nt-item.levar { border-left: 3px solid var(--accent); }
+  .nt-item.conversado { opacity: .75; }
+  .nt-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--ink-soft); }
+  .nt-tag { font-size: 11px; font-weight: 600; border-radius: 999px; padding: 2px 9px; background: var(--paper-dark); color: var(--ink-soft); white-space: nowrap; }
+  .nt-tag.levar { color: var(--accent); }
+  .nt-texto { margin: 6px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+  .nt-acoes { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  .nt-acoes .btn { font-size: 12px; padding: 5px 12px; }
+  .nt-apagar:hover { color: var(--red) !important; }
 </style>
 </head>
 <body>
@@ -988,9 +1009,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.15-revisao";
+const APP_VERSAO = "2026.12.15-notas";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.15-notas", "Aba Notas, para anotar o que você pensa e sente e levar à terapia: cada nota guarda a data e a hora, pode ser marcada para levar na próxima sessão ou como já conversada, e há um filtro só com as que ainda não foram conversadas. Ficam numa tabela própria, só da sua conta, e não aparecem no Início, no briefing nem no backup geral."],
   ["2026.12.15-revisao", "Revisão de segurança e erros: textos com aspas não quebram mais os campos; quando o Claude, o Livro-Caixa ou outro aparelho grava ao mesmo tempo, o app junta as duas versões em vez de travar em conflito; as datas sugeridas acompanham o dia se o app ficar aberto depois da meia-noite; água, peso e hora do treino seguem o horário de Brasília; o fator da musculação pode ser ajustado junto do gasto base; a biblioteca do Supabase é conferida antes de rodar; ao voltar para o app, o briefing e o que foi anotado pelo chat atualizam."],
   ["2026.12.14-leme-i", "O briefing do dia mostra todas as notícias gravadas no resumo da manhã, com o título como link para a matéria (abre em outra aba), e não corta mais as listas do Diário Oficial, da agenda e dos e-mails."],
   ["2026.12.14-leme-h", "O Leme confere sozinho se há versão nova (ao abrir, ao voltar para o app e a cada 15 minutos) e se atualiza quando você não está digitando; ao voltar para o app ele também relê a base de alimentos e o resumo da manhã."],
@@ -3357,6 +3379,7 @@ Object.assign(ICON_PATHS, {
   layers: '<path d="M12 3l9 5-9 5-9-5 9-5Z"/><path d="M3 13l9 5 9-5"/>',
   dumbbell: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>',
   news: '<rect x="3" y="4" width="14" height="16" rx="2"/><path d="M17 8h4v10a2 2 0 0 1-2 2"/><path d="M7 8h6M7 12h6M7 16h4"/>',
+  note: '<path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4"/><path d="M8 11h8M8 15h6"/>',
 });
 
 const PAINEL_ABAS = [
@@ -3368,6 +3391,7 @@ const PAINEL_ABAS = [
   { tab: "reservas", nome: "Reservas", ic: "bank" },
   { tab: "frentes", nome: "Frentes de trabalho", ic: "briefcase" },
   { tab: "treinos", nome: "Treinos e alimentação", ic: "dumbbell" },
+  { tab: "notas", nome: "Notas", ic: "note" },
 ];
 
 const EDU_SVG = `<svg class="edu-svg" viewBox="0 0 120 132" aria-hidden="true"><ellipse class="edu-sombra" cx="60" cy="129" rx="34" ry="3"/><g class="edu-corpo"><path d="M20 132C20 104 36 90 60 90S100 104 100 132Z" fill="#fff" stroke="#CBD5E1" stroke-width="1.5"/><path d="M45 91 60 106 75 91 69 89 60 98 51 89Z" fill="#1E3A8A"/><rect x="28" y="96" width="8" height="36" rx="3" fill="#1E3A8A"/><rect x="84" y="96" width="8" height="36" rx="3" fill="#1E3A8A"/><path d="M58 116h5v4h-5z" fill="#1E3A8A"/><path d="M55 112q4-2 6 1 2-3 6-1v8q-4-2-6 1-2-3-6-1z" fill="none" stroke="#1E3A8A" stroke-width="1.6"/><path d="M22 106q-8 8-6 22 6 3 10 0 0-12 6-18z" fill="#3B82F6"/><g class="edu-braco"><path d="M96 104q10-6 12-20l-8-3q-2 10-10 15z" fill="#3B82F6"/><rect x="99" y="72" width="11" height="12" rx="5" fill="#3B82F6"/><rect x="102" y="62" width="5" height="12" rx="2.5" fill="#60A5FA"/></g><g class="edu-cabeca"><path class="edu-barbatana" d="M32 40 6 26 26 56Z" fill="#2563EB"/><path d="M60 4C88 4 101 30 101 52S85 93 60 93 19 76 19 52 32 4 60 4Z" fill="#3B82F6"/><path d="M24 58C40 69 80 69 96 58 96 80 80 95 60 95S24 80 24 58Z" fill="#F1F5F9"/><path d="M24 50q4 5 3 11M28 48q4 5 3 11M32 47q4 5 3 11" fill="none" stroke="#1E40AF" stroke-width="1.6" stroke-linecap="round"/><path d="M35 64Q60 98 85 64Q60 73 35 64Z" fill="#7F1D1D"/><ellipse cx="60" cy="84" rx="12" ry="5" fill="#F9A8B4"/><path d="M41 67l3 5 3-4 3 5 3-4 3 5 4-5 4 5 3-5 3 4 3-5 3 4 3-5z" fill="#fff"/><g class="edu-olhos"><circle cx="46" cy="44" r="9.5" fill="#fff"/><circle cx="74" cy="44" r="9.5" fill="#fff"/><circle class="edu-iris" cx="47" cy="45" r="5.5" fill="#5B3A1E"/><circle class="edu-iris" cx="75" cy="45" r="5.5" fill="#5B3A1E"/><circle cx="47" cy="45" r="3" fill="#111"/><circle cx="75" cy="45" r="3" fill="#111"/><circle cx="48.5" cy="43" r="1.4" fill="#fff"/><circle cx="76.5" cy="43" r="1.4" fill="#fff"/></g><rect x="33" y="32" width="26" height="24" rx="5" fill="none" stroke="#111827" stroke-width="3"/><rect x="61" y="32" width="26" height="24" rx="5" fill="none" stroke="#111827" stroke-width="3"/><path d="M59 40h2M33 38 24 36M87 38l7-3" stroke="#111827" stroke-width="3" stroke-linecap="round"/><path d="M38 26q7-6 15-2M67 24q8-4 15 2" fill="none" stroke="#0F172A" stroke-width="3.4" stroke-linecap="round"/></g></g></svg>`;
@@ -3660,6 +3684,7 @@ function ligarPainel() {
   document.querySelectorAll(".fr-form").forEach((x) => x.addEventListener("submit", salvarFrente));
   document.querySelectorAll("[data-dia-input]").forEach((x) => x.addEventListener("change", () => mudarDia(x.dataset.diaInput, x.value)));
   ligarTreinos();
+  ligarNotas();
   const f = document.getElementById("tarefa-form"); if (!f) return;
   f.addEventListener("submit", adicionarTarefa);
   document.getElementById("tf-titulo").addEventListener("input", (e) => { novaTarefa.titulo = e.target.value; });
@@ -3670,6 +3695,185 @@ function ligarPainel() {
   f.querySelectorAll("[data-tfdia]").forEach((c) => c.addEventListener("change", () => {
     novaTarefa.dias = [...f.querySelectorAll("[data-tfdia]:checked")].map((x) => Number(x.dataset.tfdia));
   }));
+}
+
+// ===================== Notas pessoais =====================
+// Para anotar o que você pensa e sente e levar à terapia. Ficam SÓ na tabela painel_notas
+// (RLS: cada usuário lê e mexe só nas próprias). Não entram no app_state, no backup geral,
+// no histórico de versões, no briefing, no Início nem no Edu Cação, e só são lidas quando a aba abre.
+// status: "nova" (ainda não conversada) | "levar" (levar na próxima sessão) | "conversado"
+const NOTA_MAX = 8000;
+const NOTA_STATUS = { nova: "Para conversar", levar: "Levar na próxima sessão", conversado: "Já conversada" };
+let notas = null, notasCarregando = false, notasErro = "", notasFiltro = "abertas", notasBusy = false;
+let notaRascunho = "", notaLevar = false, notaEditando = null, notaEdicaoTxt = "";
+let notasDemoSeq = 0;
+function notasDemoInicial() {
+  // Prévia: textos neutros, sem nada pessoal
+  const ag = Date.now();
+  const iso = (h) => new Date(ag - h * 3600 * 1000).toISOString();
+  return [
+    { id: "demo-3", texto: "Nota de exemplo. O texto que você escrever aparece aqui, com a quebra de linha que você usou.", status: "levar", criado_em: iso(5), conversado_em: null },
+    { id: "demo-2", texto: "Outra nota de exemplo, ainda não conversada.", status: "nova", criado_em: iso(30), conversado_em: null },
+    { id: "demo-1", texto: "Nota de exemplo já conversada numa sessão.", status: "conversado", criado_em: iso(200), conversado_em: iso(100) },
+  ];
+}
+async function carregarNotas() {
+  if (notasCarregando) return;
+  notasCarregando = true; notasErro = "";
+  try {
+    if (painelDemo()) { if (!notas) notas = notasDemoInicial(); return; }
+    if (!currentUser) return;
+    const { data, error } = await sb.from("painel_notas").select("id, texto, status, criado_em, atualizado_em, conversado_em").eq("user_id", currentUser.id).order("criado_em", { ascending: false }).limit(1000);
+    if (error) throw error;
+    notas = Array.isArray(data) ? data : [];
+  } catch (e) {
+    notasErro = "Não consegui abrir suas notas agora. Confira a internet e tente de novo.";
+  } finally {
+    notasCarregando = false;
+    if (state.activeTab === "notas") render();
+  }
+}
+function notaQuando(iso) {
+  const d = new Date(iso); if (isNaN(d)) return "";
+  const dia = d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+  return `${dia} · ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+function notasFiltradas() {
+  const l = notas || [];
+  if (notasFiltro === "levar") return l.filter((n) => n.status === "levar");
+  if (notasFiltro === "conversado") return l.filter((n) => n.status === "conversado");
+  if (notasFiltro === "todas") return l;
+  // "abertas": as que ainda não foram conversadas, com as marcadas para a próxima sessão primeiro
+  return l.filter((n) => n.status !== "conversado").sort((a, b) => (a.status === "levar" ? 0 : 1) - (b.status === "levar" ? 0 : 1) || String(b.criado_em).localeCompare(String(a.criado_em)));
+}
+function notaItemHTML(n) {
+  const ed = notaEditando === n.id;
+  let h = `<li class="nt-item ${n.status}"><div class="nt-topo"><small>${esc(notaQuando(n.criado_em))}</small>`;
+  if (n.status !== "nova") h += `<span class="nt-tag ${n.status}">${n.status === "conversado" && n.conversado_em ? `Conversada em ${esc(new Date(n.conversado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }))}` : NOTA_STATUS[n.status]}</span>`;
+  h += `</div>`;
+  if (ed) {
+    h += `<textarea class="field nt-texto-ed" id="nt-edicao" rows="5" maxlength="${NOTA_MAX}">${esc(notaEdicaoTxt)}</textarea>`;
+    h += `<div class="nt-acoes"><button class="btn btn-primary" data-action="nota-salvar-edicao" data-id="${esc(n.id)}" ${notasBusy ? "disabled" : ""}>Salvar</button><button class="btn btn-outline" data-action="nota-cancelar">Cancelar</button></div>`;
+    return h + `</li>`;
+  }
+  h += `<p class="nt-texto" data-sem-icone>${esc(n.texto)}</p><div class="nt-acoes">`;
+  if (n.status === "conversado") h += `<button class="ini-link escuro" data-action="nota-status" data-id="${esc(n.id)}" data-st="nova">Voltar para conversar</button>`;
+  else {
+    h += n.status === "levar"
+      ? `<button class="ini-link escuro" data-action="nota-status" data-id="${esc(n.id)}" data-st="nova">Tirar da próxima sessão</button>`
+      : `<button class="ini-link escuro" data-action="nota-status" data-id="${esc(n.id)}" data-st="levar">Levar na próxima sessão</button>`;
+    h += `<button class="ini-link escuro" data-action="nota-status" data-id="${esc(n.id)}" data-st="conversado">Já conversei</button>`;
+  }
+  h += `<button class="ini-link escuro" data-action="nota-editar" data-id="${esc(n.id)}">Editar</button><button class="ini-link escuro nt-apagar" data-action="nota-apagar" data-id="${esc(n.id)}">Apagar</button></div>`;
+  return h + `</li>`;
+}
+function buildNotasHTML() {
+  if (notas === null && !notasCarregando && !notasErro) carregarNotas();
+  let h = `<div class="ini"><header class="ini-head"><div><p class="ini-date">Só você vê estas notas</p><h1>Notas</h1></div></header>`;
+  h += `<div class="nt-grid"><section class="ini-card"><header><h3>${iconSVG("note")}Nova nota</h3><span class="ini-tag">data e hora automáticas</span></header>`;
+  h += `<form id="nota-form" class="tf-form"><textarea class="field nt-texto-ed" id="nt-texto" rows="6" maxlength="${NOTA_MAX}" placeholder="O que você está pensando ou sentindo?">${esc(notaRascunho)}</textarea>`;
+  h += `<label class="nt-check"><input type="checkbox" id="nt-levar" ${notaLevar ? "checked" : ""} /><span>Levar na próxima sessão</span></label>`;
+  h += `<button type="submit" class="btn btn-primary" ${notasBusy || notas === null ? "disabled" : ""}>Salvar nota</button></form>`;
+  h += `<p class="ini-mini nt-aviso">Ficam guardadas na sua conta, separadas do resto do Leme. Não aparecem no Início, no briefing nem no backup geral.</p></section>`;
+  h += `<section class="ini-card"><header><h3>${iconSVG("checks")}Suas notas</h3>${notas && notas.length ? `<button class="ini-link escuro" data-action="nota-baixar">baixar em texto</button>` : ""}</header>`;
+  if (notasErro) h += `<p class="ini-mini" style="color:var(--red);">${esc(notasErro)}</p><button class="btn btn-outline" data-action="nota-recarregar">Tentar de novo</button>`;
+  else if (notas === null) h += `<p class="ini-mini">Abrindo suas notas...</p>`;
+  else {
+    const c = { abertas: notas.filter((n) => n.status !== "conversado").length, levar: notas.filter((n) => n.status === "levar").length, conversado: notas.filter((n) => n.status === "conversado").length, todas: notas.length };
+    const rot = { abertas: "Para conversar", levar: "Próxima sessão", conversado: "Já conversadas", todas: "Todas" };
+    h += `<div class="nt-filtros">${Object.keys(rot).map((k) => `<button class="nt-filtro ${notasFiltro === k ? "ativo" : ""}" data-action="nota-filtro" data-f="${k}">${rot[k]} <small>${c[k]}</small></button>`).join("")}</div>`;
+    const l = notasFiltradas();
+    if (!l.length) h += `<p class="ini-mini">${!notas.length ? "Nenhuma nota ainda. Escreva a primeira ao lado." : notasFiltro === "levar" ? "Nenhuma nota marcada para a próxima sessão." : notasFiltro === "conversado" ? "Nenhuma nota marcada como conversada." : "Tudo já foi conversado."}</p>`;
+    else h += `<ul class="nt-lista">${l.map(notaItemHTML).join("")}</ul>`;
+  }
+  h += `</section></div>`;
+  return h + `</div>`;
+}
+function ligarNotas() {
+  const f = document.getElementById("nota-form"); if (!f) return;
+  const t = document.getElementById("nt-texto");
+  t.addEventListener("input", (e) => { notaRascunho = e.target.value; });
+  t.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); salvarNota(); } });
+  document.getElementById("nt-levar").addEventListener("change", (e) => { notaLevar = e.target.checked; });
+  f.addEventListener("submit", (e) => { e.preventDefault(); salvarNota(); });
+  const ed = document.getElementById("nt-edicao");
+  if (ed) { ed.addEventListener("input", (e) => { notaEdicaoTxt = e.target.value; }); ed.focus(); }
+}
+async function salvarNota() {
+  const texto = notaRascunho.trim();
+  if (!texto || notasBusy || notas === null) return;
+  if (texto.length > NOTA_MAX) { mostrarAviso(`A nota passou de ${NOTA_MAX.toLocaleString("pt-BR")} caracteres. Divida em duas.`); return; }
+  const status = notaLevar ? "levar" : "nova";
+  notasBusy = true; render();
+  try {
+    let nova;
+    if (painelDemo()) nova = { id: "demo-n" + (++notasDemoSeq), texto, status, criado_em: new Date().toISOString(), conversado_em: null };
+    else {
+      const { data, error } = await sb.from("painel_notas").insert({ user_id: currentUser.id, texto, status }).select("id, texto, status, criado_em, atualizado_em, conversado_em").single();
+      if (error) throw error;
+      nova = data;
+    }
+    notas = [nova, ...notas];
+    notaRascunho = ""; notaLevar = false;
+    if (notasFiltro === "conversado") notasFiltro = "abertas";
+    mostrarAviso("Nota guardada.");
+  } catch (e) {
+    mostrarAviso("Não consegui guardar a nota. O texto continua na caixa; tente de novo.");
+  } finally { notasBusy = false; render(); }
+}
+async function mudarNota(id, campos) {
+  const n = (notas || []).find((x) => x.id === id); if (!n || notasBusy) return false;
+  notasBusy = true;
+  try {
+    if (!painelDemo()) {
+      const { error } = await sb.from("painel_notas").update(campos).eq("id", id).eq("user_id", currentUser.id);
+      if (error) throw error;
+    }
+    Object.assign(n, campos);
+    return true;
+  } catch (e) {
+    mostrarAviso("Não consegui salvar a mudança. Tente de novo.");
+    return false;
+  } finally { notasBusy = false; render(); }
+}
+function baixarNotas() {
+  const l = notasFiltradas(); if (!l.length) return;
+  const rot = { abertas: "para conversar", levar: "para a próxima sessão", conversado: "já conversadas", todas: "todas" }[notasFiltro];
+  let txt = `Notas (${rot}), baixadas em ${new Date().toLocaleString("pt-BR")}\n\n`;
+  [...l].reverse().forEach((n) => { txt += `${notaQuando(n.criado_em)}${n.status !== "nova" ? ` (${NOTA_STATUS[n.status].toLowerCase()})` : ""}\n${n.texto}\n\n`; });
+  const url = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = `notas-${localTodayISO()}.txt`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+async function acaoNota(action, el) {
+  const id = el.dataset.id;
+  if (action === "nota-filtro") { notasFiltro = el.dataset.f; notaEditando = null; render(); }
+  else if (action === "nota-recarregar") { notas = null; notasErro = ""; render(); }
+  else if (action === "nota-baixar") { baixarNotas(); }
+  else if (action === "nota-status") {
+    const st = el.dataset.st; if (!NOTA_STATUS[st]) return;
+    await mudarNota(id, { status: st, conversado_em: st === "conversado" ? new Date().toISOString() : null });
+  }
+  else if (action === "nota-editar") { const n = (notas || []).find((x) => x.id === id); if (!n) return; notaEditando = id; notaEdicaoTxt = n.texto; render(); }
+  else if (action === "nota-cancelar") { notaEditando = null; notaEdicaoTxt = ""; render(); }
+  else if (action === "nota-salvar-edicao") {
+    const texto = notaEdicaoTxt.trim();
+    if (!texto) { mostrarAviso("A nota ficou vazia. Para tirar, use Apagar."); return; }
+    if (texto.length > NOTA_MAX) { mostrarAviso(`A nota passou de ${NOTA_MAX.toLocaleString("pt-BR")} caracteres.`); return; }
+    if (await mudarNota(id, { texto })) { notaEditando = null; notaEdicaoTxt = ""; render(); }
+  }
+  else if (action === "nota-apagar") {
+    if (!confirm("Apagar esta nota? Não dá para desfazer.")) return;
+    if (notasBusy) return;
+    notasBusy = true;
+    try {
+      if (!painelDemo()) { const { error } = await sb.from("painel_notas").delete().eq("id", id).eq("user_id", currentUser.id); if (error) throw error; }
+      notas = notas.filter((x) => x.id !== id);
+      if (notaEditando === id) notaEditando = null;
+    } catch (e) { mostrarAviso("Não consegui apagar agora. Tente de novo."); }
+    finally { notasBusy = false; render(); }
+  }
 }
 
 // ===================== Briefing do dia (fase 2): lido da tabela painel_briefing =====================
@@ -4467,6 +4671,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   checarVersaoNova();
   try { carregarTreinos(); carregarBriefing(); } catch (e) {}
+  try { if (state.activeTab === "notas" && notas !== null && !notasBusy && !notaEditando) carregarNotas(); } catch (e) {}
 });
 setInterval(() => { if (document.visibilityState === "visible") checarVersaoNova(); }, 15 * 60 * 1000);
 setTimeout(checarVersaoNova, 4000);
@@ -4543,6 +4748,12 @@ function render() {
   }
   if (state.activeTab === "tarefas") {
     html += buildTarefasHTML();
+    app.innerHTML = moldura(html + rodapeVersaoHTML());
+    attachListeners();
+    return;
+  }
+  if (state.activeTab === "notas") {
+    html += buildNotasHTML();
     app.innerHTML = moldura(html + rodapeVersaoHTML());
     attachListeners();
     return;
@@ -6240,6 +6451,7 @@ function iconize(root) {
       if (!n.nodeValue || !EMOJI_RE.test(n.nodeValue)) { EMOJI_RE.lastIndex = 0; return NodeFilter.FILTER_REJECT; }
       EMOJI_RE.lastIndex = 0;
       const tag = n.parentNode && n.parentNode.nodeName.toLowerCase();
+      if (n.parentNode && n.parentNode.closest && n.parentNode.closest("[data-sem-icone]")) return NodeFilter.FILTER_REJECT;
       return ["option", "script", "style", "textarea", "title", "text"].includes(tag) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
     },
   });
@@ -6350,6 +6562,7 @@ function attachListeners() {
       else if (action === "dia-mover") { const atual = el.dataset.alvo === "agenda" ? (agendaDia || localTodayISO()) : (tarefasDia || localTodayISO()); mudarDia(el.dataset.alvo, addDaysISO(atual, Number(el.dataset.passo) || 0)); }
       else if (action === "dia-hoje") { mudarDia(el.dataset.alvo, localTodayISO()); }
       else if (action.startsWith("tr-") || action.startsWith("al-")) { acaoTreino(action, el); }
+      else if (action.startsWith("nota-")) { acaoNota(action, el); }
       else if (action === "frente-editar") { frenteEditando = el.dataset.id; render(); }
       else if (action === "frente-nova") { frenteEditando = "nova"; render(); }
       else if (action === "frente-cancelar") { frenteEditando = null; render(); }
