@@ -895,7 +895,7 @@
 
 <!-- Cliente Supabase (autenticação + banco de dados) -->
 <!-- versão fixa da biblioteca: "@2" puxaria qualquer atualização nova sem aviso e poderia quebrar o app de um dia pro outro -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous"></script>
 <script>
 // ================= SUPABASE — CONFIGURE AQUI =================
 // Cole a URL e a chave "anon public" do seu projeto (Supabase → Project Settings → API).
@@ -988,9 +988,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.14-leme-i";
+const APP_VERSAO = "2026.12.15-revisao";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.15-revisao", "Revisão de segurança e erros: textos com aspas não quebram mais os campos; quando o Claude, o Livro-Caixa ou outro aparelho grava ao mesmo tempo, o app junta as duas versões em vez de travar em conflito; as datas sugeridas acompanham o dia se o app ficar aberto depois da meia-noite; água, peso e hora do treino seguem o horário de Brasília; o fator da musculação pode ser ajustado junto do gasto base; a biblioteca do Supabase é conferida antes de rodar; ao voltar para o app, o briefing e o que foi anotado pelo chat atualizam."],
   ["2026.12.14-leme-i", "O briefing do dia mostra todas as notícias gravadas no resumo da manhã, com o título como link para a matéria (abre em outra aba), e não corta mais as listas do Diário Oficial, da agenda e dos e-mails."],
   ["2026.12.14-leme-h", "O Leme confere sozinho se há versão nova (ao abrir, ao voltar para o app e a cada 15 minutos) e se atualiza quando você não está digitando; ao voltar para o app ele também relê a base de alimentos e o resumo da manhã."],
   ["2026.12.14-leme-g", "O gasto do dia agora parte de uma base sem exercício e soma só o que você lança: bike (ida e volta ou um trecho), academia (o treino com cronômetro conta sozinho) e atividades extras, todas com dia e hora que você pode mudar para lançar o que esqueceu. O cartão de alimentação mostra como o gasto foi composto. Dá para ver um dia que passou em Treinos e alimentação (comido, gasto, déficit, água, treino e peso), na Agenda e e-mails (o resumo da manhã daquele dia) e nas Tarefas do dia (o que foi feito e a que horas, a partir de agora)."],
@@ -1136,7 +1137,7 @@ function monthLabel(key) {
 
 // Mês de planejamento (chave YYYY-MM) a que uma data pertence, respeitando a competência excepcional.
 function planKeyForDate(dateStr) {
-  if (!dateStr) return currentMonthKey;
+  if (!dateStr) return localTodayISO().slice(0, 7);
   if (dateStr >= "2026-08-27" && dateStr <= "2026-09-30") return "2026-09";
   if (dateStr >= "2026-08-01" && dateStr <= "2026-08-26") return "2026-08";
   return dateStr.slice(0, 7);
@@ -1193,7 +1194,7 @@ function diasAte(dateStr) {
   return Math.round((b - a) / 86400000);
 }
 
-function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
 
 function fmtK(v) {
   const a = Math.abs(v), sg = v < 0 ? "-" : "";
@@ -1319,6 +1320,20 @@ let confAgora = "";
 
 let listenersInitialized = false;
 
+// Se o app ficou aberto e o dia virou, as datas sugeridas nos formulários acompanham o dia novo
+// (só troca o que ainda estava no dia/mês antigo; o que você já mudou fica como está).
+let diaReferencia = localTodayISO();
+function atualizarDiaSeMudou() {
+  const hoje = localTodayISO(); if (hoje === diaReferencia) return false;
+  const velho = diaReferencia, mesVelho = velho.slice(0, 7), mes = hoje.slice(0, 7);
+  if (form.date === velho) form.date = hoje;
+  if (resForm.date === velho) resForm.date = hoje;
+  ["startMonth", "month", "installStartMonth"].forEach((k) => { if (goalForm[k] === mesVelho) goalForm[k] = mes; });
+  diaReferencia = hoje;
+  return true;
+}
+setInterval(() => { if (atualizarDiaSeMudou() && currentUser && !state.loading) render(); }, 60000);
+
 
 // ================= 4. LOGIN =================
 // autenticação no Supabase
@@ -1407,6 +1422,45 @@ let rowExists = false;
 
 let saveBusy = false, saveAgain = false;
 
+// Base da junção: os dados como estavam na última leitura/gravação bem-sucedida deste aparelho.
+let baseSalva = null;
+function clonar(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
+function iguais(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => iguais(x, b[i]));
+  const ka = Object.keys(a).filter((k) => a[k] !== undefined), kb = Object.keys(b).filter((k) => b[k] !== undefined);
+  return ka.length === kb.length && ka.every((k) => iguais(a[k], b[k]));
+}
+const listaComId = (v) => Array.isArray(v) && v.every((x) => x && typeof x === "object" && !Array.isArray(x) && x.id != null);
+const objSimples = (v) => v && typeof v === "object" && !Array.isArray(v);
+// Junção em três vias: o que só mudou aqui fica daqui, o que só mudou na nuvem vem da nuvem.
+// Listas com id (lançamentos, refeições, água, tarefas...) juntam item a item; se o mesmo item mudou
+// dos dois lados, fica a versão deste aparelho.
+function juntar(base, local, remoto) {
+  if (iguais(local, base)) return clonar(remoto);
+  if (iguais(remoto, base) || iguais(local, remoto)) return clonar(local);
+  if (objSimples(local) && objSimples(remoto)) {
+    const b = objSimples(base) ? base : {}, out = {};
+    new Set([...Object.keys(local), ...Object.keys(remoto)]).forEach((k) => { const v = juntar(b[k], local[k], remoto[k]); if (v !== undefined) out[k] = v; });
+    return out;
+  }
+  if (listaComId(local) && listaComId(remoto) && (base == null || listaComId(base))) {
+    const bm = new Map((base || []).map((x) => [String(x.id), x])), lm = new Map(local.map((x) => [String(x.id), x]));
+    const out = [];
+    remoto.forEach((r) => {
+      const id = String(r.id), b = bm.get(id), l = lm.get(id);
+      if (!l) { if (!b || !iguais(b, r)) out.push(clonar(r)); return; } // apagado aqui: some, a não ser que a nuvem tenha mexido nele
+      out.push(clonar(b && iguais(l, b) ? r : l));
+    });
+    const ids = new Set(out.map((x) => String(x.id)));
+    local.forEach((l) => { const id = String(l.id); if (!ids.has(id) && !bm.has(id)) { out.push(clonar(l)); ids.add(id); } });
+    return out;
+  }
+  return clonar(local);
+}
+
 function montarPayload() {
   return { ...dadosDesconhecidos,
     transactions: state.transactions, categories: state.categories, notes: state.notes,
@@ -1463,6 +1517,7 @@ async function loadData(silencioso) {
       rowExists = true;
       serverUpdatedAt = data.updated_at || null;
       aplicarDados(data.data && typeof data.data === "object" ? data.data : {}, false);
+      baseSalva = clonar(montarPayload());
     } else {
       // primeiro acesso de verdade (a consulta funcionou e não há linha): começa vazio e cria a linha
       rowExists = false;
@@ -1495,13 +1550,13 @@ async function persist() {
       saveAgain = false;
       setSaveStatus("saving");
       const novo = new Date().toISOString();
-      let res;
+      let res, payload = montarPayload();
       if (rowExists) {
-        let q = sb.from("app_state").update({ data: montarPayload(), updated_at: novo }).eq("user_id", currentUser.id);
+        let q = sb.from("app_state").update({ data: payload, updated_at: novo }).eq("user_id", currentUser.id);
         q = serverUpdatedAt ? q.eq("updated_at", serverUpdatedAt) : q.is("updated_at", null);
         res = await q.select("updated_at");
       } else {
-        res = await sb.from("app_state").insert({ user_id: currentUser.id, data: montarPayload(), updated_at: novo }).select("updated_at");
+        res = await sb.from("app_state").insert({ user_id: currentUser.id, data: payload, updated_at: novo }).select("updated_at");
       }
       if (res.error) {
         // insert falhou porque a linha já existe (outro aparelho criou) → trata como conflito
@@ -1510,10 +1565,15 @@ async function persist() {
       }
       if (!res.data || res.data.length === 0) {
         // nenhuma linha atualizada: a versão na nuvem mudou desde que este aparelho carregou
-        state.conflict = true; setSaveStatus("conflict"); render(); return;
+        // (outro aparelho, o Livro-Caixa ou o Claude gravou). Tenta juntar as duas versões e gravar de novo.
+        const j = baseSalva ? await juntarComNuvem(payload) : null;
+        if (!j) { state.conflict = true; setSaveStatus("conflict"); render(); return; }
+        payload = j.payload; res = j.res;
+        mostrarAviso("Juntei com o que foi gravado em outro lugar.");
       }
       rowExists = true;
       serverUpdatedAt = res.data[0].updated_at;
+      baseSalva = clonar(payload);
       if (state.saveError) { state.saveError = false; render(); }
       setSaveStatus("saved");
     } while (saveAgain);
@@ -1524,6 +1584,25 @@ async function persist() {
   } finally {
     saveBusy = false;
   }
+}
+
+// Lê a versão da nuvem, junta com o que mudou aqui desde a base e grava (até 3 tentativas).
+// Devolve { payload, res } quando gravou; null quando não deu (aí vira o aviso de conflito de antes).
+async function juntarComNuvem(localPayload) {
+  for (let i = 0; i < 3; i++) {
+    const { data, error } = await sb.from("app_state").select("data, updated_at").eq("user_id", currentUser.id).maybeSingle();
+    if (error || !data || !data.data || typeof data.data !== "object") return null;
+    aplicarDados(data.data, false);              // normaliza a versão da nuvem do mesmo jeito que o carregamento
+    const remoto = montarPayload();
+    const junto = juntar(baseSalva, localPayload, remoto);
+    aplicarDados(junto, false);
+    const payload = montarPayload();
+    const res = await sb.from("app_state").update({ data: payload, updated_at: new Date().toISOString() }).eq("user_id", currentUser.id).eq("updated_at", data.updated_at).select("updated_at");
+    if (res.error) throw res.error;
+    if (res.data && res.data.length) { render(); return { payload, res }; }
+    baseSalva = clonar(remoto); localPayload = payload;
+  }
+  return null;
 }
 
 // ---------- Indicador de salvamento (atualiza só o selo, sem redesenhar a tela) ----------
@@ -2469,7 +2548,7 @@ function addTransaction(e) {
 }
 
 function emptyForm() {
-  return { date: todayISO, description: "", type: "despesa", categoryId: "moradia", value: "", isCartao: false, cartaoId: null, dueDate: "", plannedItemId: "", formaPagamento: "pix", bichoIds: [], bichosTocado: false, parcelaId: null, parcelaNum: null };
+  return { date: localTodayISO(), description: "", type: "despesa", categoryId: "moradia", value: "", isCartao: false, cartaoId: null, dueDate: "", plannedItemId: "", formaPagamento: "pix", bichoIds: [], bichosTocado: false, parcelaId: null, parcelaNum: null };
 }
 
 function startEditTransaction(id) {
@@ -3401,12 +3480,12 @@ function barrasMesesHTML(meses) {
 
 function demoBlocos() {
   return {
-    agenda: `<ul class="ini-list"><li><span class="ini-when">Seg 14h</span><span>Reunião Compostos — ERP</span></li><li><span class="ini-when">Ter 10h</span><span>Prefeitura de Campos — dívida ativa</span></li><li><span class="ini-when">Qui 19h</span><span>Aula do curso (Capitão/RS)</span></li></ul>`,
+    agenda: `<ul class="ini-list"><li><span class="ini-when">Seg 14h</span><span>Reunião de trabalho</span></li><li><span class="ini-when">Ter 10h</span><span>Revisão de projeto</span></li><li><span class="ini-when">Qui 19h</span><span>Aula do curso</span></li></ul>`,
     emails: `<ul class="ini-list"><li><span class="ini-dot"></span><span><b>Fornecedor</b> pede retorno sobre a proposta</span></li><li><span class="ini-dot"></span><span><b>Curso</b> lembra o prazo do trabalho</span></li><li><span class="ini-dot muted"></span><span>3 newsletters sem ação</span></li></ul>`,
-    briefing: `<p class="ini-mini"><b>Diário Oficial de Campos</b> · 2 atos de interesse (exemplo)</p><p class="ini-mini"><b>Notícias</b> · reforma tributária: regulamentação do IBS avança (exemplo)</p>`,
-    tarefasExemplo: `<ul class="ini-list"><li><span class="ini-box done"></span><span><s>Tirar o lixo</s></span></li><li><span class="ini-box"></span><span>Dar o remédio das gatas <small class="muted">20h</small></span></li><li><span class="ini-box"></span><span>Abastecer o carro</span></li><li><span class="ini-box"></span><span>Academia</span></li><li><span class="ini-box"></span><span>Levar o carro ao mecânico <small class="muted">sáb</small></span></li></ul>`,
+    briefing: `<p class="ini-mini"><b>Diário Oficial</b> · 2 atos de interesse (exemplo)</p><p class="ini-mini"><b>Notícias</b> · reforma tributária: regulamentação do IBS avança (exemplo)</p>`,
+    tarefasExemplo: `<ul class="ini-list"><li><span class="ini-box done"></span><span><s>Tirar o lixo</s></span></li><li><span class="ini-box"></span><span>Dar o remédio dos pets <small class="muted">20h</small></span></li><li><span class="ini-box"></span><span>Abastecer o carro</span></li><li><span class="ini-box"></span><span>Academia</span></li><li><span class="ini-box"></span><span>Levar o carro ao mecânico <small class="muted">sáb</small></span></li></ul>`,
     treinos: `<p class="ini-mini"><b>Hoje:</b> treino A, peito e tríceps · 55 min (exemplo)</p><p class="ini-mini"><b>Comeu:</b> café com ovos, almoço com arroz, feijão e frango, lanche com fruta (exemplo)</p><p class="ini-mini"><b>Ficha atual:</b> semana 3 de 6 · troca marcada para 9 de janeiro</p>`,
-    frentes: `<ul class="ini-list"><li><span class="ini-dot"></span><span><b>Compostos</b> · ERP (exemplo)</span></li><li><span class="ini-dot"></span><span><b>Dívida ativa de Campos</b> · estoque (exemplo)</span></li><li><span class="ini-dot"></span><span><b>Painel Siconfi</b> · relatórios (exemplo)</span></li><li><span class="ini-dot"></span><span><b>Curso</b> · trabalho sobre Capitão (RS)</span></li></ul>`,
+    frentes: `<ul class="ini-list"><li><span class="ini-dot"></span><span><b>Projeto A</b> · ERP (exemplo)</span></li><li><span class="ini-dot"></span><span><b>Projeto B</b> · estoque (exemplo)</span></li><li><span class="ini-dot"></span><span><b>Projeto C</b> · relatórios (exemplo)</span></li><li><span class="ini-dot"></span><span><b>Curso</b> · trabalho final</span></li></ul>`,
   };
 }
 
@@ -3966,14 +4045,15 @@ function extraDoDia(d) { return sessoesApp().filter((s) => s.tipo === "atividade
 const BIKE_TRECHO_KM = 4.2;
 function pesoRef(d) { const ps = pesagens(); let kg = 0; for (const p of ps) { if (!d || pesoQuando(p.em).dia <= d) kg = Number(p.kg); } if (!kg && ps.length) kg = Number(ps[0].kg); return kg || 100; }
 function kcalBike(trechos, d) { return Math.round(0.9 * pesoRef(d) * trechos); }
-function kcalAcademia(min, d) { return Math.round(4 * pesoRef(d) * Math.max(0, Math.min(240, numT(min))) / 60); }
+function fatorMusculacao() { const f = numT(alim().fatorMusculacao); return f >= 1 && f <= 8 ? f : 4; }
+function kcalAcademia(min, d) { return Math.round(fatorMusculacao() * pesoRef(d) * Math.max(0, Math.min(240, numT(min))) / 60); }
 function gastoBase() { const a = alim(); if (numT(a.gastoBase) > 0) return Math.round(numT(a.gastoBase)); return a.gastoDiario ? Math.max(0, a.gastoDiario - 480) : 0; }
 function catAtiv(s) { return s.cat === "bike" || s.cat === "academia" ? s.cat : "extra"; }
 function gastoDia(d) {
   const base = gastoBase(), g = { base, bike: 0, academia: 0, extra: 0, itens: [] };
   sessoesApp().filter((s) => s.dia === d).forEach((s) => {
     if (s.tipo === "atividade") { const c = catAtiv(s), k = numT(s.kcal); g[c] += k; g.itens.push({ cat: c, nome: String(s.atividade || ""), hora: String(s.hora || ""), kcal: k }); }
-    else { const k = kcalAcademia(s.duracao_min || 60, d); g.academia += k; g.itens.push({ cat: "academia", nome: `Treino ${s.divisao || ""}`.trim(), hora: s.inicio ? new Date(s.inicio).toTimeString().slice(0, 5) : "", kcal: k }); }
+    else { const k = kcalAcademia(s.duracao_min || 60, d); g.academia += k; g.itens.push({ cat: "academia", nome: `Treino ${s.divisao || ""}`.trim(), hora: s.inicio ? pesoQuando(s.inicio).hora : "", kcal: k }); }
   });
   (treinos || []).filter((r) => r.tipo === "treino" && r.dia === d).forEach((r) => { const k = kcalAcademia(numT(r.conteudo.duracao_min) || 60, d); g.academia += k; g.itens.push({ cat: "academia", nome: `Treino ${r.conteudo.divisao || ""}`.trim(), hora: "", kcal: k }); });
   g.total = base ? base + g.bike + g.academia + g.extra : 0;
@@ -4040,7 +4120,12 @@ function itensLinha(itens) { return itens.map((i) => `${txtT(i.nome, 50)} ${numT
 function pesagens() { return (Array.isArray(state.pesagens) ? state.pesagens : []).filter((p) => p && isFinite(Number(p.kg)) && !isNaN(new Date(p.em).getTime())).sort((a, b) => String(a.em).localeCompare(String(b.em))); }
 const kgFmt = (n) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " kg";
 const difKg = (n) => (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " kg";
-function pesoQuando(em) { const d = new Date(em); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return { dia: iso, hora: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` }; }
+const FMT_BRT = (() => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { return null; } })();
+function pesoQuando(em) {
+  const d = new Date(em);
+  if (FMT_BRT && !isNaN(d.getTime())) { const p = {}; FMT_BRT.formatToParts(d).forEach((x) => { p[x.type] = x.value; }); if (p.year && p.hour) return { dia: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` }; }
+  const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; return { dia: iso, hora: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` };
+}
 function pesoHTML() {
   const l = pesagens(), ult = l[l.length - 1], ant = l[l.length - 2], pri = l[0], hoje = localTodayISO();
   let h = `<section class="ini-card" style="margin-bottom:16px;"><header><h3>${iconSVG("ruler")}Peso</h3>${ult ? `<span class="ini-tag">${kgFmt(ult.kg)}</span>` : ""}</header>`;
@@ -4147,7 +4232,7 @@ function alimentacaoHTML() {
   h += `<h3 class="tf-sub">Da base de alimentos</h3><form class="al-form tf-form al-base" id="al-base-form"><input class="field" name="alimento" list="al-base-lista" placeholder="Buscar alimento (ex.: arroz, banana, ovo)" autocomplete="off" /><datalist id="al-base-lista">${base.map((x) => `<option value="${esc(x.nome)}"></option>`).join("")}</datalist><div class="tf-linha"><label class="field-label">Quanto<input class="field" name="qtd" inputmode="decimal" placeholder="ex.: 80" /></label><label class="field-label">Medida<select class="field" name="un"><option value="g">gramas</option></select></label><label class="field-label">Hora<input type="time" class="field" name="hora" /></label></div><p class="al-prev ini-mini"></p><button type="submit" class="btn btn-primary">Anotar</button></form>`;
   h += `<details class="al-mais"><summary>Anotar à mão</summary><form class="al-form tf-form" id="al-form"><input class="field" name="nome" placeholder="O que você comeu" /><div class="tf-linha"><label class="field-label">kcal<input class="field" name="kcal" inputmode="numeric" /></label><label class="field-label">Proteína (g)<input class="field" name="prot" inputmode="numeric" /></label><label class="field-label">Hora<input type="time" class="field" name="hora" /></label></div><input type="hidden" name="dia" value="${hoje}" /><label class="tf-dia al-guardar"><input type="checkbox" name="guardar" /><span>guardar nas refeições de sempre</span></label><button type="submit" class="btn btn-primary">Anotar</button></form></details>`;
   h += `<details class="al-mais"><summary>Cadastrar um alimento</summary><form class="al-form tf-form" id="al-alimento-form"><input class="field" name="nome" placeholder="Nome (ex.: pão de forma da marca X)" /><div class="tf-linha"><label class="field-label">kcal a cada 100 g<input class="field" name="kcal" inputmode="decimal" /></label><label class="field-label">Proteína a cada 100 g<input class="field" name="prot" inputmode="decimal" /></label><label class="field-label">Porção em g (opcional)<input class="field" name="pg" inputmode="decimal" /></label></div><input class="field" name="pn" placeholder="Nome da porção (ex.: 1 fatia)" /><button type="submit" class="btn btn-outline">Guardar na base</button></form>${a.alimentos.length ? `<ul class="ini-list">${a.alimentos.map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${numT(x.kcal)} kcal / 100 g</small><button class="del-btn" data-action="al-alimento-excluir" data-id="${esc(x.id)}" title="Tirar da base">${iconSVG("trash")}</button></li>`).join("")}</ul>` : ""}<p class="ini-mini">Os valores da base são aproximados, da tabela TACO, e as comidas já prontas (arroz e feijão cozidos). Pratos e alimentos novos você também pode me mandar pelo chat.</p></details>`;
-  h += `<form class="al-gasto" id="al-gasto"><label class="field-label">Gasto base por dia, sem exercício (kcal)<input class="field" name="gasto" inputmode="numeric" value="${gastoBase() || ""}" placeholder="ex.: 2400" /></label><button type="submit" class="btn btn-outline">Salvar</button></form><p class="ini-mini">Bike, academia e atividades extras só entram no gasto quando você lança, na parte Lançar atividade.</p>`;
+  h += `<form class="al-gasto" id="al-gasto"><label class="field-label">Gasto base por dia, sem exercício (kcal)<input class="field" name="gasto" inputmode="numeric" value="${gastoBase() || ""}" placeholder="ex.: 2400" /></label><label class="field-label">Musculação (kcal por kg a cada hora)<input class="field" name="fator" inputmode="decimal" value="${String(fatorMusculacao()).replace(".", ",")}" placeholder="4" /></label><button type="submit" class="btn btn-outline">Salvar</button></form><p class="ini-mini">Bike, academia e atividades extras só entram no gasto quando você lança, na parte Lançar atividade.</p>`;
   // semana
   let sem = "";
   for (let i = 6; i >= 0; i--) { const d = addDaysISO(hoje, -i), x = balancoDia(d); if (x.l.length) sem += `<li class="tr-dia-link" data-action="tr-dia-ver" data-dia="${d}" title="Ver o dia ${ddmm(d)}"><span class="ini-when">${ddmm(d)}</span><span>${kcalFmt(x.comido)}</span><small class="${x.saldo !== null && x.saldo < 0 ? "neg" : ""}">${x.saldo === null ? "" : x.saldo >= 0 ? `déficit ${kcalFmt(x.saldo)}` : `acima ${kcalFmt(-x.saldo)}`}</small></li>`; }
@@ -4267,7 +4352,7 @@ function ligarTreinos() {
   const ab = document.getElementById("al-base-form");
   if (ab) { ["input", "change"].forEach((ev) => ab.addEventListener(ev, () => atualizarFormBase(ab))); ab.addEventListener("submit", addDaBase); }
   const aa = document.getElementById("al-alimento-form"); if (aa) aa.addEventListener("submit", addAlimento);
-  const g = document.getElementById("al-gasto"); if (g) g.addEventListener("submit", (e) => { e.preventDefault(); const v = Math.round(numT(g.querySelector("[name=gasto]").value)); if (v && !(v >= 800 && v <= 6000)) { mostrarAviso("Escreva o gasto base em kcal, entre 800 e 6000."); return; } const a = alim(); a.gastoBase = v; salvarAlim(a); });
+  const g = document.getElementById("al-gasto"); if (g) g.addEventListener("submit", (e) => { e.preventDefault(); const v = Math.round(numT(g.querySelector("[name=gasto]").value)); if (v && !(v >= 800 && v <= 6000)) { mostrarAviso("Escreva o gasto base em kcal, entre 800 e 6000."); return; } const fr = g.querySelector("[name=fator]"), fv = fr ? numT(String(fr.value).replace(",", ".")) : 0; if (fr && String(fr.value).trim() && !(fv >= 1 && fv <= 8)) { mostrarAviso("Escreva o fator da musculação entre 1 e 8."); return; } const a = alim(); a.gastoBase = v; if (fr) a.fatorMusculacao = String(fr.value).trim() ? Math.round(fv * 10) / 10 : null; salvarAlim(a); });
 }
 function acaoTreino(action, el) {
   const t = state.treinoAtivo;
@@ -5337,7 +5422,7 @@ function renderParcManager() {
     h += `<p class="hint">Cadastre um cartão primeiro (Configurar → Cartões).</p></div>`;
     return h;
   }
-  const proxMes = addMonthsToKey(currentMonthKey, 1);
+  const proxMes = addMonthsToKey(localTodayISO().slice(0, 7), 1);
   h += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">`;
   h += `<label class="field-label" style="flex:2;min-width:160px;">Descrição<input type="text" class="field" id="pc-desc" placeholder="ex.: Geladeira" /></label>`;
   h += `<label class="field-label" style="flex:1;min-width:130px;">Cartão<select class="field" id="pc-cartao">${state.cartoes.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join("")}</select></label>`;
@@ -6254,7 +6339,7 @@ function attachListeners() {
       else if (action === "vig-edit") { state.editingVigencia = el.dataset.id; render(); }
       else if (action === "vig-cancel") { state.editingVigencia = null; render(); }
       else if (action === "vig-save") { saveVigencia(el.dataset.id); }
-      else if (action === "archive-goal") { archivePlannedItem(el.dataset.id, el.dataset.month || (state.showAll ? currentMonthKey : `${state.selectedYear}-${pad2(state.selectedMonth + 1)}`)); }
+      else if (action === "archive-goal") { archivePlannedItem(el.dataset.id, el.dataset.month || (state.showAll ? localTodayISO().slice(0, 7) : `${state.selectedYear}-${pad2(state.selectedMonth + 1)}`)); }
       else if (action === "unarchive-goal") { unarchivePlannedItem(el.dataset.id); }
       else if (action === "quick-launch") { quickLaunchPlannedItem(el.dataset.id, Number(el.dataset.year), Number(el.dataset.month)); }
       else if (action === "set-tab") { state.activeTab = el.dataset.tab; render(); window.scrollTo(0, 0); }
@@ -6535,7 +6620,10 @@ function attachListeners() {
 // Ao voltar pra aba/app: se outro aparelho gravou nesse meio-tempo, recarrega antes que você edite
 // em cima de dados velhos (evita o conflito em vez de só detectá-lo).
 document.addEventListener("visibilitychange", async () => {
-  if (document.visibilityState !== "visible" || !currentUser || state.loading || state.loadError || state.conflict || saveBusy || !rowExists) return;
+  if (document.visibilityState !== "visible" || !currentUser || state.loading) return;
+  if (atualizarDiaSeMudou()) render();
+  carregarBriefing(); carregarTreinos();
+  if (state.loadError || state.conflict || saveBusy || !rowExists) return;
   try {
     const { data, error } = await sb.from("app_state").select("updated_at").eq("user_id", currentUser.id).maybeSingle();
     if (error || !data || saveBusy) return;
