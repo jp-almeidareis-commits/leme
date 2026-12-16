@@ -1076,9 +1076,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.15-leme-j";
+const APP_VERSAO = "2026.12.16-leme-k";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.16-leme-k", "Contas de gasto mais prudentes: a bike e o futebol society lançados pelos botões passam a contar 60% da estimativa anterior (cerca de 0,54 kcal por kg em cada trecho de bike; futebol 279, 372 ou 496 kcal). A musculação usa o fator que você salvou (2,4, também 60% do padrão)."],
   ["2026.12.15-leme-j", "Visual novo do Leme: logo novo no menu e na entrada, ícones novos do app, fundos náuticos no cabeçalho do Início, na tela de entrada e nas telas vazias, e o Edu Cação redesenhado aparece para ajudar quando algo está vazio e para comemorar quando você fecha as tarefas ou o treino do dia."],
   ["2026.12.15-notas", "Aba Notas, para anotar o que você pensa e sente e levar à terapia: cada nota guarda a data e a hora, pode ser marcada para levar na próxima sessão ou como já conversada, e há um filtro só com as que ainda não foram conversadas. Ficam numa tabela própria, só da sua conta, e não aparecem no Início, no briefing nem no backup geral."],
   ["2026.12.15-revisao", "Revisão de segurança e erros: textos com aspas não quebram mais os campos; quando o Claude, o Livro-Caixa ou outro aparelho grava ao mesmo tempo, o app junta as duas versões em vez de travar em conflito; as datas sugeridas acompanham o dia se o app ficar aberto depois da meia-noite; água, peso e hora do treino seguem o horário de Brasília; o fator da musculação pode ser ajustado junto do gasto base; a biblioteca do Supabase é conferida antes de rodar; ao voltar para o app, o briefing e o que foi anotado pelo chat atualizam."],
@@ -4325,10 +4326,11 @@ function marmitaDaSemana() {
 }
 function extraDoDia(d) { return sessoesApp().filter((s) => s.tipo === "atividade" && s.dia === d).reduce((n, s) => n + numT(s.kcal), 0); }
 // Gasto do dia = base sem exercício + o que você lança (bike, academia, extras). Nada de exercício entra sozinho.
-// Estimativas: bike ~0,9 kcal por kg em cada trecho de 4,2 km; musculação ~4 kcal por kg a cada hora (gasto acima do repouso).
+// Estimativas prudentes (60% da conta cheia, pedido do João em 16/12): bike ~0,54 kcal por kg em cada trecho de 4,2 km (60% de 0,9);
+// musculação: padrão 4 kcal por kg a cada hora (gasto acima do repouso), mas o João usa 2,4 (60%), salvo em alimentacao.fatorMusculacao.
 const BIKE_TRECHO_KM = 4.2;
 function pesoRef(d) { const ps = pesagens(); let kg = 0; for (const p of ps) { if (!d || pesoQuando(p.em).dia <= d) kg = Number(p.kg); } if (!kg && ps.length) kg = Number(ps[0].kg); return kg || 100; }
-function kcalBike(trechos, d) { return Math.round(0.9 * pesoRef(d) * trechos); }
+function kcalBike(trechos, d) { return Math.round(0.54 * pesoRef(d) * trechos); }
 function fatorMusculacao() { const f = numT(alim().fatorMusculacao); return f >= 1 && f <= 8 ? f : 4; }
 function kcalAcademia(min, d) { return Math.round(fatorMusculacao() * pesoRef(d) * Math.max(0, Math.min(240, numT(min))) / 60); }
 function gastoBase() { const a = alim(); if (numT(a.gastoBase) > 0) return Math.round(numT(a.gastoBase)); return a.gastoDiario ? Math.max(0, a.gastoDiario - 480) : 0; }
@@ -4543,8 +4545,8 @@ function treinosCartaoInicioHTML() {
   return h + `</section>`;
 }
 const ATIVIDADES = ["Futebol society", "Caminhada", "Corrida", "Bicicleta", "Natação", "Futebol", "Alongamento", "Funcional"];
-// Futebol society pronto para um toque (estimativa do Claude para o João: ~620 kcal por hora jogada)
-const FUTEBOL_OPCOES = [{ id: "pouco", rotulo: "jogou pouco", min: 45, kcal: 465 }, { id: "normal", rotulo: "normal", min: 60, kcal: 620 }, { id: "muito", rotulo: "jogou muito", min: 80, kcal: 827 }];
+// Futebol society pronto para um toque (estimativa prudente: 60% de ~620 kcal por hora jogada, ou seja ~372 kcal por hora)
+const FUTEBOL_OPCOES = [{ id: "pouco", rotulo: "jogou pouco", min: 45, kcal: 279 }, { id: "normal", rotulo: "normal", min: 60, kcal: 372 }, { id: "muito", rotulo: "jogou muito", min: 80, kcal: 496 }];
 function quandoLancar() {
   const q = document.getElementById("tr-quando"), hoje = localTodayISO();
   let dia = q ? q.querySelector("[name=dia]").value : "", hora = q ? q.querySelector("[name=hora]").value : "";
