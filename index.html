@@ -881,14 +881,16 @@
   .tr-lay > div > .ini-card { margin: 0 !important; }
   .tr-lay > div > .ini-card:last-child { flex: 1 1 auto; }
   .tr-a, .tr-b, .tr-c { grid-column: span 2; }
-  .tr-d, .tr-e { grid-column: span 3; }
+  .tr-d { grid-column: span 4; }
+  .tr-e { grid-column: span 2; }
   .tr-largo .gr-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .tr-largo .gr-grid > .gr-box { grid-column: span 3; }
   .tr-largo .gr-grid > .gr-box.gr-p1, .tr-largo .gr-grid > .gr-box.gr-p2, .tr-largo .gr-grid > .gr-box.gr-p3 { grid-column: span 2; }
   .gr-p1 { order: 1; } .gr-p2 { order: 2; } .gr-p3 { order: 3; } .gr-g1 { order: 4; } .gr-g2 { order: 5; }
   @media (max-width: 1279px) {
     .tr-a { grid-column: span 6; }
-    .tr-b, .tr-c, .tr-d, .tr-e { grid-column: span 3; }
+    .tr-b, .tr-c { grid-column: span 3; }
+    .tr-d, .tr-e { grid-column: span 6; }
     .tr-largo .gr-grid > .gr-box, .tr-largo .gr-grid > .gr-box.gr-p2, .tr-largo .gr-grid > .gr-box.gr-p3 { grid-column: span 3; }
     .tr-largo .gr-grid > .gr-box.gr-p1 { grid-column: span 6; }
   }
@@ -1139,10 +1141,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.17-leme-n";
+const APP_VERSAO = "2026.12.17-leme-n2";
 
 const REGISTRO_MUDANCAS = [
-  ["2026.12.17-leme-n", "Aba Treinos e alimentação arrumada para PC e celular: no computador ela usa a largura da tela, com Treinar agora, Peso e Água lado a lado, e Alimentação de hoje ao lado de Lançar atividade, sem buracos entre os quadros. O cadastro de alimentos e o gasto base foram para um quadro de ajustes. Os gráficos ficam em duas fileiras completas (peso, água e proteína; gasto e comido × gasto). No celular tudo vem numa coluna só, na mesma ordem."],
+  ["2026.12.17-leme-n2", "Aba Treinos e alimentação arrumada para PC e celular: no computador ela usa a largura da tela, com Treinar agora, Peso e Água lado a lado, e Alimentação de hoje ao lado de Lançar atividade, sem buracos entre os quadros. O cadastro de alimentos e o gasto base foram para um quadro de ajustes. Os gráficos ficam em duas fileiras completas (peso, água e proteína; gasto e comido × gasto). No celular tudo vem numa coluna só, na mesma ordem."],
   ["2026.12.17-leme-m", "Aba Treinos e alimentação mais curta: os históricos (treinos anteriores, ficha atual, ver outro dia, pesagens, água e comida dos dias anteriores) ficam no fim da aba, depois dos gráficos, fechados, e o que você abrir fica aberto. As listas de hoje (exercícios, água e refeições) também abrem com um toque."],
   ["2026.12.17-leme-l", "Gráficos na aba Treinos e alimentação: água do dia com a linha da meta, gasto calórico (base, bike, academia e extras), comido × gasto, proteína e peso, nos últimos 7, 14 ou 30 dias. Toque num dia para ver os números dele; hoje aparece mais claro e fica fora das médias. Há também uma tabela com os mesmos números, e um atalho no alto da aba leva até os gráficos."],
   ["2026.12.16-leme-k", "Contas de gasto mais prudentes: a bike e o futebol society lançados pelos botões passam a contar 60% da estimativa anterior (cerca de 0,54 kcal por kg em cada trecho de bike; futebol 279, 372 ou 496 kcal). A musculação usa o fator que você salvou (2,4, também 60% do padrão)."],
