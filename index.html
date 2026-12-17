@@ -874,6 +874,37 @@
   .al-compo { margin-top: 8px; }
   .al-compo-l li { font-size: 13px; }
 .tr-dia-nav { display: flex; gap: 8px; align-items: center; }
+.gr { --gr-1: #257de0; --gr-2: #f47230; --gr-3: #00b894; --gr-base: #A3AEBD; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .gr { --gr-1: #338ced; --gr-2: #e76624; --gr-3: #00a888; --gr-base: #5B6B82; } }
+:root[data-theme="dark"] .gr { --gr-1: #338ced; --gr-2: #e76624; --gr-3: #00a888; --gr-base: #5B6B82; }
+.gr header { flex-wrap: wrap; }
+.gr-periodos { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.gr-per { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-soft); cursor: pointer; }
+.gr-per.on { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.gr-periodo-txt { margin: 0 0 6px; }
+.gr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+@media (max-width: 860px) { .gr-grid { grid-template-columns: minmax(0, 1fr); } }
+.gr-box { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 8px; min-width: 0; }
+.gr-tit { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.gr-legenda { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 4px; font-size: 11px; color: var(--ink-soft); }
+.gr-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.gr-legenda i.lin { width: 14px; height: 0; border-radius: 0; border-top: 2px dashed; vertical-align: 3px; }
+.gr-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gr-svg .gr-eixo { font-size: 10px; fill: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.gr-svg .gr-grade { stroke: var(--line); }
+.gr-svg .gr-meta { stroke: var(--ink-soft); stroke-dasharray: 4 3; stroke-width: 1.5; }
+.gr-svg .gr-col { fill: transparent; }
+.gr-svg .gr-col.on { fill: var(--paper-dark); }
+.gr-svg .gr-alvo { fill: transparent; cursor: pointer; }
+.gr-res { margin: 4px 0 0; font-size: 12px; color: var(--ink-soft); }
+.gr-leitura { border-radius: 12px; background: var(--paper-dark); padding: 8px 12px; margin: 6px 0 2px; font-size: 13px; }
+.gr-leitura-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 2px; }
+.gr-leitura-val { display: flex; flex-wrap: wrap; gap: 2px 14px; font-variant-numeric: tabular-nums; }
+.gr-leitura .neg, .gr-res .neg, .gr-tabela .neg { color: #DC2626; }
+.gr-tabela { overflow-x: auto; }
+.gr-tabela table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.gr-tabela th, .gr-tabela td { padding: 4px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; background: none; }
+.gr-tabela th:first-child, .gr-tabela td:first-child { text-align: left; }
 .tr-dia-nav .field { flex: 1; margin: 0; }
 .tr-dia-nav .btn { min-width: 44px; font-size: 20px; line-height: 1; }
 .tr-dia-titulo { margin: 10px 0 4px; text-transform: capitalize; }
@@ -1076,9 +1107,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.16-leme-k";
+const APP_VERSAO = "2026.12.17-leme-l";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.17-leme-l", "Gráficos na aba Treinos e alimentação: água do dia com a linha da meta, gasto calórico (base, bike, academia e extras), comido × gasto, proteína e peso, nos últimos 7, 14 ou 30 dias. Toque num dia para ver os números dele; hoje aparece mais claro e fica fora das médias. Há também uma tabela com os mesmos números, e um atalho no alto da aba leva até os gráficos."],
   ["2026.12.16-leme-k", "Contas de gasto mais prudentes: a bike e o futebol society lançados pelos botões passam a contar 60% da estimativa anterior (cerca de 0,54 kcal por kg em cada trecho de bike; futebol 279, 372 ou 496 kcal). A musculação usa o fator que você salvou (2,4, também 60% do padrão)."],
   ["2026.12.15-leme-j", "Visual novo do Leme: logo novo no menu e na entrada, ícones novos do app, fundos náuticos no cabeçalho do Início, na tela de entrada e nas telas vazias, e o Edu Cação redesenhado aparece para ajudar quando algo está vazio e para comemorar quando você fecha as tarefas ou o treino do dia."],
   ["2026.12.15-notas", "Aba Notas, para anotar o que você pensa e sente e levar à terapia: cada nota guarda a data e a hora, pode ser marcada para levar na próxima sessão ou como já conversada, e há um filtro só com as que ainda não foram conversadas. Ficam numa tabela própria, só da sua conta, e não aparecem no Início, no briefing nem no backup geral."],
@@ -4526,6 +4558,149 @@ function alimentacaoHTML() {
   return h + `</section>`;
 }
 
+// ---------- Gráficos (17/12): água, gasto, comido × gasto, proteína e peso ao longo dos dias ----------
+// Usam as mesmas contas da tela (aguaTotal, balancoDia, gastoDia, pesagens), então batem com os números de cada dia.
+// O dia de hoje aparece mais claro e fica fora das médias, porque ainda não acabou.
+const GR_PERIODOS = [7, 14, 30];
+function grDias() { try { const n = Number(localStorage.getItem("lc-graf-dias")); return GR_PERIODOS.includes(n) ? n : 14; } catch (e) { return 14; } }
+function grAberto() { try { return localStorage.getItem("lc-graf-fechado") !== "1"; } catch (e) { return true; } }
+let grUltima = null, grSel = null, grHoverOk = false;
+function primeiroDiaRegistro() {
+  const ds = [];
+  alim().refeicoes.forEach((r) => { if (r && r.dia) ds.push(String(r.dia)); });
+  (treinos || []).filter((r) => r.tipo === "refeicao" || r.tipo === "treino").forEach((r) => ds.push(String(r.dia)));
+  sessoesApp().forEach((s) => { if (s && s.dia) ds.push(String(s.dia)); });
+  agua().registros.forEach((r) => ds.push(pesoQuando(r.em).dia));
+  pesagens().forEach((p) => ds.push(pesoQuando(p.em).dia));
+  return ds.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()[0] || null;
+}
+function grSerie(n) {
+  const hoje = localTodayISO(), pri = primeiroDiaRegistro();
+  if (!pri || pri > hoje) return [];
+  let ini = addDaysISO(hoje, -(n - 1)); if (pri > ini) ini = pri;
+  const pesoDia = {}; pesagens().forEach((p) => { pesoDia[pesoQuando(p.em).dia] = Number(p.kg); }); // em ordem: vale a última pesagem do dia
+  const out = [];
+  for (let d = ini, i = 0; d <= hoje && i < 62; d = addDaysISO(d, 1), i++) {
+    const b = balancoDia(d), tem = b.l.length > 0;
+    out.push({ dia: d, hoje: d === hoje, agua: aguaTotal(d), comido: tem ? b.comido : null, prot: tem ? b.prot : null, gasto: b.gasto || null, gd: b.gd, saldo: tem && b.gasto ? b.gasto - b.comido : null, peso: pesoDia[d] != null ? pesoDia[d] : null });
+  }
+  return out;
+}
+const grNum = (n, c) => Number(n).toLocaleString("pt-BR", { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 });
+const grDiaCurto = (d) => `${DIAS_SEM[diaSemana(d)]} ${ddmm(d)}`;
+// Barra com o topo arredondado e a base reta no eixo
+function grBarra(x, y, w, h, r, cor, op) {
+  if (h <= 0.5) return "";
+  r = Math.min(r, w / 2, h);
+  return `<path d="M${x},${y + h} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + h} Z" style="fill:${cor}" ${op ? `opacity="${op}"` : ""}/>`;
+}
+// o = { dias, chave, pilhas: [{ nome, cor, v(x) }], linha: { nome, v(x), cor, tracejada, pontos }, meta: { v, rotulo }, fmtY(v), min0 (padrão true), passoMin }
+function grSVG(o) {
+  const W = 360, H = 176, L = 42, R = 10, T = 12, B = 22, iw = W - L - R, ih = H - T - B, n = o.dias.length;
+  const vals = [];
+  o.dias.forEach((x) => {
+    if (o.pilhas) { const s = o.pilhas.reduce((t, p) => t + (p.v(x) || 0), 0); if (s) vals.push(s); }
+    if (o.linha) { const v = o.linha.v(x); if (v != null) vals.push(v); }
+  });
+  if (o.meta && o.meta.v) vals.push(o.meta.v);
+  let mn = 0, mx = Math.max(1, ...vals), div = 4;
+  if (o.min0 === false) {
+    const lo = Math.min(...vals), hi = Math.max(...vals); let passo = o.passoMin || 1;
+    mn = Math.floor((lo - passo / 2) / passo) * passo; mx = Math.ceil((hi + passo / 2) / passo) * passo;
+    while ((mx - mn) / passo > 5) { passo *= 2; mn = Math.floor(mn / passo) * passo; mx = Math.ceil(mx / passo) * passo; }
+    div = Math.max(1, Math.round((mx - mn) / passo));
+  } else { mx = niceMax(mx * 1.05); const f = Math.round(mx / Math.pow(10, Math.floor(Math.log10(mx)))); div = f === 6 ? 3 : f === 10 ? 5 : 4; }
+  const yOf = (v) => T + ih - ((v - mn) / (mx - mn || 1)) * ih, gw = iw / n, xc = (i) => L + gw * i + gw / 2;
+  let g = "";
+  // fundo de cada dia (para destacar o dia escolhido) e grade
+  o.dias.forEach((x, i) => { g += `<rect class="gr-col${x.dia === grSel ? " on" : ""}" data-dia="${x.dia}" x="${L + gw * i}" y="${T}" width="${gw}" height="${ih}"/>`; });
+  for (let k = 0; k <= div; k++) {
+    const v = mn + ((mx - mn) * k) / div, y = yOf(v);
+    g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gr-grade"/><text x="${L - 5}" y="${y + 3}" text-anchor="end" class="gr-eixo">${o.fmtY(v)}</text>`;
+  }
+  const bw = Math.max(3, Math.min(22, gw * 0.62));
+  if (o.pilhas) o.dias.forEach((x, i) => {
+    let acc = 0; const partes = o.pilhas.map((p) => ({ p, v: p.v(x) || 0 })).filter((q) => q.v > 0);
+    partes.forEach((q, k) => {
+      const h = (q.v / (mx - mn)) * ih, y = T + ih - acc - h; acc += h;
+      const topo = k === partes.length - 1, hv = Math.max(0, h - (topo ? 0 : 2));
+      g += topo ? grBarra(xc(i) - bw / 2, y, bw, hv, 4, q.p.cor, x.hoje ? 0.5 : 0) : `<rect x="${xc(i) - bw / 2}" y="${y + 2}" width="${bw}" height="${hv}" style="fill:${q.p.cor}" ${x.hoje ? 'opacity="0.5"' : ""}/>`;
+    });
+  });
+  if (o.meta && o.meta.v) { const y = yOf(o.meta.v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gr-meta"/>`; }
+  if (o.linha) {
+    const pts = o.dias.map((x, i) => ({ i, v: o.linha.v(x), hoje: x.hoje })).filter((p) => p.v != null);
+    if (pts.length > 1) g += `<path d="${pts.map((p, k) => `${k ? "L" : "M"}${xc(p.i)},${yOf(p.v)}`).join(" ")}" fill="none" style="stroke:${o.linha.cor}" stroke-width="2" stroke-linejoin="round" ${o.linha.tracejada ? 'stroke-dasharray="5 4"' : ""}/>`;
+    if (o.linha.pontos || pts.length === 1) pts.forEach((p) => { g += `<circle cx="${xc(p.i)}" cy="${yOf(p.v)}" r="4" style="fill:${o.linha.cor};stroke:var(--paper)" stroke-width="2" ${p.hoje ? 'opacity="0.6"' : ""}/>`; });
+  }
+  // rótulos do eixo x
+  const passo = n <= 8 ? 1 : n <= 16 ? 2 : 5;
+  o.dias.forEach((x, i) => { if ((n - 1 - i) % passo === 0) g += `<text x="${xc(i)}" y="${H - 6}" text-anchor="middle" class="gr-eixo">${x.hoje ? "hoje" : n <= 8 ? ddmm(x.dia) : x.dia.slice(8)}</text>`; });
+  // área de toque de cada dia
+  o.dias.forEach((x, i) => { g += `<rect class="gr-alvo" data-action="tr-gr-dia" data-dia="${x.dia}" x="${L + gw * i}" y="0" width="${gw}" height="${H}"><title>${grDiaCurto(x.dia)}</title></rect>`; });
+  return `<svg class="gr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.titulo || "")}">${g}</svg>`;
+}
+function grLegenda(itens) { return `<p class="gr-legenda">${itens.map((i) => `<span><i class="${i.linha ? "lin" : ""}" style="${i.linha ? `border-color:${i.cor}` : `background:${i.cor}`}"></i>${esc(i.nome)}</span>`).join("")}</p>`; }
+function grMedia(l) { return l.length ? l.reduce((t, v) => t + v, 0) / l.length : null; }
+function grLeituraHTML(x) {
+  if (!x) return "";
+  const m = aguaMeta(), partes = [];
+  partes.push(`<span><b>Água</b> ${x.agua ? litros(x.agua) : "nada anotado"}${x.agua >= m.ml ? " · meta batida" : ""}</span>`);
+  partes.push(`<span><b>Comido</b> ${x.comido != null ? kcalFmt(x.comido) : "nada anotado"}</span>`);
+  if (x.prot != null) partes.push(`<span><b>Proteína</b> ${grNum(x.prot)} g</span>`);
+  if (x.gasto) partes.push(`<span><b>Gasto</b> ${kcalFmt(x.gasto)}</span>`);
+  if (x.saldo != null) partes.push(`<span class="${x.saldo < 0 ? "neg" : ""}"><b>${x.saldo >= 0 ? "Déficit" : "Acima"}</b> ${kcalFmt(Math.abs(x.saldo))}</span>`);
+  partes.push(`<span><b>Peso</b> ${x.peso != null ? kgFmt(x.peso) : "sem pesagem"}</span>`);
+  return `<div class="gr-leitura-top"><b>${x.hoje ? "Hoje, até agora" : esc(grDiaCurto(x.dia))}</b>${x.hoje ? "" : `<button class="ini-link escuro" data-action="tr-dia-ver" data-dia="${x.dia}">ver o dia →</button>`}</div><div class="gr-leitura-val">${partes.join("")}</div>`;
+}
+function grSelecionar(d) {
+  if (!grUltima) return;
+  const x = grUltima.find((y) => y.dia === d); if (!x) return;
+  grSel = d;
+  document.querySelectorAll(".gr-col").forEach((r) => r.classList.toggle("on", r.getAttribute("data-dia") === d));
+  const el = document.getElementById("gr-leitura"); if (el) el.innerHTML = grLeituraHTML(x);
+}
+function grLigarHover() {
+  if (grHoverOk) return; const app = document.getElementById("app"); if (!app) return;
+  grHoverOk = true;
+  app.addEventListener("pointerover", (e) => { if (e.pointerType && e.pointerType !== "mouse") return; const el = e.target && e.target.closest ? e.target.closest('[data-action="tr-gr-dia"]') : null; if (el) grSelecionar(el.getAttribute("data-dia")); });
+}
+function graficosHTML() {
+  const n = grDias(), aberto = grAberto(), dias = aberto ? grSerie(n) : [];
+  let h = `<section class="ini-card gr" id="tr-graficos" style="margin-top:16px;"><header><h3>${iconSVG("bars")}Gráficos</h3><div class="gr-periodos">${aberto ? GR_PERIODOS.map((p) => `<button class="gr-per ${p === n ? "on" : ""}" data-action="tr-gr-periodo" data-n="${p}" aria-pressed="${p === n}">${p} dias</button>`).join("") : ""}<button class="ini-link escuro" data-action="tr-gr-toggle">${aberto ? "esconder" : "mostrar"}</button></div></header>`;
+  if (!aberto) { grUltima = null; return h + `<p class="ini-mini">Água, gasto, o que você comeu, proteína e peso, dia a dia.</p></section>`; }
+  grUltima = dias;
+  if (!dias.length) return h + `<p class="ini-mini">Os gráficos aparecem quando você começar a anotar água, refeições, atividades ou peso.</p></section>`;
+  const comp = dias.filter((x) => !x.hoje), m = aguaMeta(), ini = dias[0].dia;
+  if (!grSel || !dias.some((x) => x.dia === grSel)) grSel = (comp[comp.length - 1] || dias[dias.length - 1]).dia;
+  h += `<p class="ini-mini gr-periodo-txt">${dias.length < n ? `Desde ${ddmm(ini)}, quando você começou a anotar` : `Últimos ${n} dias`}. Toque num dia para ver os números. Hoje aparece mais claro e fica fora das médias.</p>`;
+  h += `<div class="gr-leitura" id="gr-leitura" aria-live="polite">${grLeituraHTML(dias.find((x) => x.dia === grSel))}</div>`;
+  const C = { a: "var(--gr-1)", b: "var(--gr-2)", c: "var(--gr-3)", base: "var(--gr-base)", ref: "var(--ink-soft)" };
+  const kc = (v) => (v >= 1000 ? grNum(v / 1000, v % 1000 ? 1 : 0) + " mil" : grNum(v));
+  let g = `<div class="gr-grid">`;
+  // Peso
+  { const ps = dias.filter((x) => x.peso != null);
+    let res = "Sem pesagem no período.";
+    if (ps.length) { const u = ps[ps.length - 1], p = ps[0]; res = `${kgFmt(u.peso)} em ${ddmm(u.dia)}${ps.length > 1 ? ` · ${difKg(u.peso - p.peso)} desde ${ddmm(p.dia)}` : ""}`; }
+    g += `<div class="gr-box"><p class="gr-tit">Peso</p>${ps.length ? grSVG({ titulo: "Peso por dia", dias, linha: { nome: "Peso", v: (x) => x.peso, cor: C.a, pontos: true }, min0: false, passoMin: 0.5, fmtY: (v) => grNum(v, v % 1 ? 1 : 0) }) : ""}<p class="gr-res">${res}</p></div>`; }
+  // Água
+  { const l = comp.map((x) => x.agua), med = grMedia(l), bat = comp.filter((x) => x.agua >= m.ml).length;
+    g += `<div class="gr-box"><p class="gr-tit">Água</p>${grLegenda([{ nome: "Água do dia", cor: C.a }, { nome: `Meta ${litros(m.ml)}`, cor: C.ref, linha: true }])}${grSVG({ titulo: "Água por dia", dias, pilhas: [{ nome: "Água", cor: C.a, v: (x) => x.agua }], meta: { v: m.ml }, fmtY: (v) => grNum(v / 1000, v % 1000 ? 1 : 0) + (v ? " L" : "") })}<p class="gr-res">${med != null ? `Média de ${litros(Math.round(med / 100) * 100)} por dia · meta batida em ${bat} de ${comp.length} dia${comp.length === 1 ? "" : "s"}` : "Ainda sem um dia completo."}</p></div>`; }
+  // Gasto calórico
+  { const l = comp.filter((x) => x.gasto).map((x) => x.gasto), med = grMedia(l), lb = comp.map((x) => x.gd.bike + x.gd.academia + x.gd.extra), mAt = grMedia(lb);
+    g += `<div class="gr-box"><p class="gr-tit">Gasto calórico</p>${grLegenda([{ nome: "Base", cor: C.base }, { nome: "Bike", cor: C.a }, { nome: "Academia", cor: C.b }, { nome: "Extras", cor: C.c }])}${grSVG({ titulo: "Gasto calórico por dia", dias, pilhas: [{ nome: "Base", cor: C.base, v: (x) => x.gd.total ? x.gd.base : 0 }, { nome: "Bike", cor: C.a, v: (x) => x.gd.bike }, { nome: "Academia", cor: C.b, v: (x) => x.gd.academia }, { nome: "Extras", cor: C.c, v: (x) => x.gd.extra }], fmtY: kc })}<p class="gr-res">${med != null ? `Média de ${kcalFmt(med)} por dia, ${kcalFmt(mAt)} delas em atividades` : "Ainda sem um dia completo."}</p></div>`; }
+  // Comido × gasto
+  { const l = comp.filter((x) => x.comido != null), mc = grMedia(l.map((x) => x.comido)), ms = grMedia(l.filter((x) => x.saldo != null).map((x) => x.saldo));
+    g += `<div class="gr-box"><p class="gr-tit">Alimentação: comido × gasto</p>${grLegenda([{ nome: "Comido", cor: C.a }, { nome: "Gasto", cor: C.ref, linha: true }])}${grSVG({ titulo: "Calorias comidas e gasto por dia", dias, pilhas: [{ nome: "Comido", cor: C.a, v: (x) => x.comido || 0 }], linha: { nome: "Gasto", v: (x) => x.gasto, cor: C.ref, tracejada: true }, fmtY: kc })}<p class="gr-res">${mc != null ? `Média de ${kcalFmt(mc)} comidas por dia${ms != null ? ` · <span class="${ms < 0 ? "neg" : ""}">${ms >= 0 ? "déficit" : "acima do gasto"} médio de ${kcalFmt(Math.abs(ms))}</span>` : ""}` : "Ainda sem um dia completo com refeições anotadas."}</p></div>`; }
+  // Proteína
+  { const l = comp.filter((x) => x.prot != null).map((x) => x.prot), med = grMedia(l), kg = pesoRef(localTodayISO());
+    g += `<div class="gr-box"><p class="gr-tit">Proteína</p>${grSVG({ titulo: "Proteína por dia", dias, pilhas: [{ nome: "Proteína", cor: C.a, v: (x) => x.prot || 0 }], fmtY: (v) => grNum(v) + " g" })}<p class="gr-res">${med != null ? `Média de ${grNum(med)} g por dia${kg ? ` (${grNum(med / kg, 1)} g por kg)` : ""}` : "Ainda sem um dia completo com refeições anotadas."}</p></div>`; }
+  g += `</div>`;
+  // Tabela (os mesmos números, para quem prefere ler)
+  g += `<details class="al-mais"><summary>Ver em tabela</summary><div class="gr-tabela"><table><thead><tr><th>Dia</th><th>Água</th><th>Comido</th><th>Proteína</th><th>Gasto</th><th>Saldo</th><th>Peso</th></tr></thead><tbody>${[...dias].reverse().map((x) => `<tr><td>${x.hoje ? "hoje" : esc(grDiaCurto(x.dia))}</td><td>${x.agua ? litros(x.agua) : "–"}</td><td>${x.comido != null ? grNum(x.comido) : "–"}</td><td>${x.prot != null ? grNum(x.prot) + " g" : "–"}</td><td>${x.gasto ? grNum(x.gasto) : "–"}</td><td class="${x.saldo != null && x.saldo < 0 ? "neg" : ""}">${x.saldo != null ? (x.saldo >= 0 ? "−" : "+") + grNum(Math.abs(x.saldo)) : "–"}</td><td>${x.peso != null ? kgFmt(x.peso) : "–"}</td></tr>`).join("")}</tbody></table><p class="ini-mini">Calorias em kcal. Saldo: − é déficit (comeu menos que o gasto), + é acima do gasto.</p></div></details>`;
+  return h + g + `</section>`;
+}
+
 // ---------- Cartão do Início e aba ----------
 function treinosCartaoInicioHTML() {
   const hoje = localTodayISO(), reg = registrosTreino().filter((r) => r.dia === hoje), f = fichaAtual(), tr = trocaInfo(f), b = balancoDia(hoje);
@@ -4564,7 +4739,7 @@ function lancarAtividade(cat, atividade, min, kcal) {
 function buildTreinosHTML() {
   if (state.treinoAtivo) return treinoAtivoHTML();
   const hoje = localTodayISO(), f = fichaAtual(), tr = trocaInfo(f), todos = registrosTreino(), reg = todos.filter((r) => r.dia === hoje);
-  let h = `<div class="ini"><header class="ini-head"><div><p class="ini-date">${esc(dataExtenso(hoje))}</p><h1>Treinos e alimentação</h1></div></header>`;
+  let h = `<div class="ini"><header class="ini-head"><div><p class="ini-date">${esc(dataExtenso(hoje))}</p><h1>Treinos e alimentação</h1></div><button class="btn btn-outline" data-action="tr-gr-ir">${iconSVG("bars")}Ver gráficos</button></header>`;
   h += `<div class="tf-grid"><div>`;
   // Começar treino
   const divs = f && Array.isArray(f.conteudo.divisoes) ? f.conteudo.divisoes : [];
@@ -4618,9 +4793,11 @@ function buildTreinosHTML() {
     if (c.obs) h += `<p class="ini-mini">${txtT(c.obs, 300)}</p>`;
   }
   h += `</section></div></div>`;
+  h += graficosHTML();
   return h + `</div>`;
 }
 function ligarTreinos() {
+  grLigarHover();
   const ex = document.getElementById("tr-ex-form");
   if (ex) ex.addEventListener("submit", (e) => { e.preventDefault(); const n = document.getElementById("tr-ex-nome").value.trim(); if (!n || !state.treinoAtivo) return; const ult = ultimaSerie(n); state.treinoAtivo.exercicios.push({ nome: n, meta: "", series: Array.from({ length: 3 }, () => ({ carga: ult && ult.carga ? String(ult.carga) : "", reps: "", feita: false })) }); persist(); render(); });
   document.querySelectorAll("input[data-tr]").forEach((inp) => {
@@ -4657,6 +4834,10 @@ function acaoTreino(action, el) {
   else if (action === "tr-peso-excluir") { const p = pesagens().find((x) => x.id === el.dataset.id); if (p && confirm(`Excluir a pesagem de ${kgFmt(p.kg)} (${ddmm(pesoQuando(p.em).dia)} às ${pesoQuando(p.em).hora})?`)) { state.pesagens = state.pesagens.filter((x) => x.id !== p.id); persist(); render(); } }
   else if (action === "al-usar") usarPronta(el.dataset.id);
   else if (action === "tr-futebol") { const o = FUTEBOL_OPCOES.find((x) => x.id === el.dataset.id); if (o) lancarAtividade("extra", `Futebol society (${o.rotulo})`, o.min, o.kcal); }
+  else if (action === "tr-gr-dia") grSelecionar(el.getAttribute("data-dia"));
+  else if (action === "tr-gr-periodo") { const n = Number(el.dataset.n); if (GR_PERIODOS.includes(n)) { try { localStorage.setItem("lc-graf-dias", String(n)); } catch (e) {} render(); } }
+  else if (action === "tr-gr-toggle") { try { localStorage.setItem("lc-graf-fechado", grAberto() ? "1" : "0"); } catch (e) {} render(); }
+  else if (action === "tr-gr-ir") { const c = document.getElementById("tr-graficos"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   else if (action === "tr-dia-ver") { diaVisto = el.dataset.dia; render(); const c = document.getElementById("tr-ver-dia"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   else if (action === "tr-dia-mover") { const n = addDaysISO(diaVistoAtual(), Number(el.dataset.passo) || 0); if (n < localTodayISO()) { diaVisto = n; render(); } }
   else if (action === "tr-bike") { const n = el.dataset.trechos === "1" ? 1 : 2, q = quandoLancar(); if (q) lancarAtividade("bike", n === 2 ? "Bike ida e volta" : "Bike, um trecho", 0, kcalBike(n, q.dia)); }
