@@ -874,6 +874,16 @@
   .al-compo { margin-top: 8px; }
   .al-compo-l li { font-size: 13px; }
 .tr-dia-nav { display: flex; gap: 8px; align-items: center; }
+  .hs-lista { display: flex; flex-direction: column; }
+  .hs-item { border-top: 1px solid var(--line); }
+  .hs-item:first-child { border-top: 0; }
+  .hs-item > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 2px; font-weight: 600; }
+  .hs-item > summary::-webkit-details-marker { display: none; }
+  .hs-item > summary::before { content: "›"; display: inline-block; width: 12px; color: var(--ink-soft); transition: transform .15s; }
+  .hs-item[open] > summary::before { transform: rotate(90deg); }
+  .hs-item > summary small { margin-left: auto; font-weight: 400; color: var(--ink-soft); font-size: 13px; }
+  .hs-corpo { padding: 0 2px 14px; }
+  .hs-corpo > .tf-sub:first-child { margin-top: 0; }
 .gr { --gr-1: #257de0; --gr-2: #f47230; --gr-3: #00b894; --gr-base: #A3AEBD; }
 @media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .gr { --gr-1: #338ced; --gr-2: #e76624; --gr-3: #00a888; --gr-base: #5B6B82; } }
 :root[data-theme="dark"] .gr { --gr-1: #338ced; --gr-2: #e76624; --gr-3: #00a888; --gr-base: #5B6B82; }
@@ -1107,9 +1117,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.17-leme-l";
+const APP_VERSAO = "2026.12.17-leme-m";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.17-leme-m", "Aba Treinos e alimentação mais curta: os históricos (treinos anteriores, ficha atual, ver outro dia, pesagens, água e comida dos dias anteriores) ficam no fim da aba, depois dos gráficos, fechados, e o que você abrir fica aberto. As listas de hoje (exercícios, água e refeições) também abrem com um toque."],
   ["2026.12.17-leme-l", "Gráficos na aba Treinos e alimentação: água do dia com a linha da meta, gasto calórico (base, bike, academia e extras), comido × gasto, proteína e peso, nos últimos 7, 14 ou 30 dias. Toque num dia para ver os números dele; hoje aparece mais claro e fica fora das médias. Há também uma tabela com os mesmos números, e um atalho no alto da aba leva até os gráficos."],
   ["2026.12.16-leme-k", "Contas de gasto mais prudentes: a bike e o futebol society lançados pelos botões passam a contar 60% da estimativa anterior (cerca de 0,54 kcal por kg em cada trecho de bike; futebol 279, 372 ou 496 kcal). A musculação usa o fator que você salvou (2,4, também 60% do padrão)."],
   ["2026.12.15-leme-j", "Visual novo do Leme: logo novo no menu e na entrada, ícones novos do app, fundos náuticos no cabeçalho do Início, na tela de entrada e nas telas vazias, e o Edu Cação redesenhado aparece para ajudar quando algo está vazio e para comemorar quando você fecha as tarefas ou o treino do dia."],
@@ -4452,13 +4463,17 @@ function pesoHTML() {
     h += `<p class="ini-mini"><b>Última pesagem:</b> ${kgFmt(ult.kg)} ${q.dia === hoje ? "hoje" : "em " + ddmm(q.dia)} às ${q.hora}${ant ? ` · ${difKg(Number(ult.kg) - Number(ant.kg))} desde a anterior` : ""}${pri && l.length > 2 ? ` · ${difKg(Number(ult.kg) - Number(pri.kg))} desde ${ddmm(pesoQuando(pri.em).dia)}` : ""}</p>`;
   } else h += `<p class="ini-mini">Registre seu peso aqui todo dia. Eu guardo a data e a hora de cada pesagem.</p>`;
   h += `<form class="tf-form al-gasto" id="ps-form"><label class="field-label">Peso de agora (kg)<input class="field" name="kg" inputmode="decimal" placeholder="ex.: 102,5" autocomplete="off" /></label><button type="submit" class="btn btn-primary">Registrar</button></form><p class="ini-mini">Grava com a data e a hora do momento em que você registra.</p>`;
+  return h + `</section>`;
+}
+function pesoHistHTML() {
+  const l = pesagens(); let h = "";
   if (l.length) {
     const linha = (p, i, arr) => { const q = pesoQuando(p.em), pr = arr[i + 1]; return `<li><span class="ini-when">${ddmm(q.dia)} ${q.hora}</span><span>${kgFmt(p.kg)}</span><small>${pr ? difKg(Number(p.kg) - Number(pr.kg)) : "primeira"}</small><button class="del-btn" data-action="tr-peso-excluir" data-id="${esc(p.id)}" title="Excluir esta pesagem">${iconSVG("trash")}</button></li>`; };
     const desc = [...l].reverse();
-    h += `<h3 class="tf-sub">Histórico</h3><ul class="ini-list">${desc.slice(0, 7).map(linha).join("")}</ul>`;
+    h += `<ul class="ini-list">${desc.slice(0, 7).map(linha).join("")}</ul>`;
     if (desc.length > 7) h += `<details class="al-mais"><summary>Ver todas (${desc.length})</summary><ul class="ini-list">${desc.slice(7).map((p, i) => linha(p, i + 7, desc)).join("")}</ul></details>`;
   }
-  return h + `</section>`;
+  return h;
 }
 function registrarPeso(e) {
   e.preventDefault();
@@ -4486,12 +4501,14 @@ function aguaHTML() {
   h += `<div class="al-saldo ${falta > 0 ? "" : ""}"><b>${falta > 0 ? `Faltam ${litros(falta)}` : "Meta do dia batida"}</b><small>meta de ${litros(m.ml)}${m.escolhida ? " (escolhida por você)" : m.kg ? ` (35 ml por kg, com ${kgFmt(m.kg)})` : ""}</small></div><div class="ini-prog"><span style="width:${pct}%"></span></div>`;
   h += `<div class="al-prontas">${AGUA_RAPIDA.map((o) => `<button class="btn btn-outline" data-action="tr-agua" data-ml="${o.ml}">+ ${o.rotulo} <small>${o.ml >= 1000 ? litros(o.ml) : o.ml + " ml"}</small></button>`).join("")}</div>`;
   h += `<form class="tf-form al-gasto" id="ag-form"><label class="field-label">Outra quantidade (ml)<input class="field" name="ml" inputmode="numeric" placeholder="ex.: 350" autocomplete="off" /></label><button type="submit" class="btn btn-primary">Anotar</button></form>`;
-  if (l.length) h += `<ul class="ini-list">${[...l].reverse().map((r) => `<li><span class="ini-when">${pesoQuando(r.em).hora}</span><span>${numT(r.ml)} ml</span><button class="del-btn" data-action="tr-agua-excluir" data-id="${esc(r.id)}" title="Tirar">${iconSVG("trash")}</button></li>`).join("")}</ul>`;
-  let sem = "";
-  for (let i = 7; i >= 1; i--) { const d = addDaysISO(hoje, -i), t = aguaTotal(d); if (t) sem += `<li><span class="ini-when">${ddmm(d)}</span><span>${litros(t)}</span><small class="${t < m.ml ? "neg" : ""}">${t >= m.ml ? "meta batida" : `faltaram ${litros(m.ml - t)}`}</small></li>`; }
-  if (sem) h += `<h3 class="tf-sub">Dias anteriores</h3><ul class="ini-list">${sem}</ul>`;
+  if (l.length) h += hsDet("agua-hoje", `Registros de hoje (${l.length})`, `<ul class="ini-list">${[...l].reverse().map((r) => `<li><span class="ini-when">${pesoQuando(r.em).hora}</span><span>${numT(r.ml)} ml</span><button class="del-btn" data-action="tr-agua-excluir" data-id="${esc(r.id)}" title="Tirar">${iconSVG("trash")}</button></li>`).join("")}</ul>`, { cls: "al-mais" });
   h += `<details class="al-mais"><summary>Mudar a meta</summary><form class="tf-form al-gasto" id="ag-meta"><label class="field-label">Meta por dia (ml)<input class="field" name="meta" inputmode="numeric" value="${m.escolhida ? m.ml : ""}" placeholder="${m.ml}" /></label><button type="submit" class="btn btn-outline">Salvar</button></form><p class="ini-mini">Deixe em branco para a meta seguir o seu peso: 35 ml por kg.</p></details>`;
   return h + `</section>`;
+}
+function aguaHistHTML() {
+  const hoje = localTodayISO(), m = aguaMeta(); let sem = "";
+  for (let i = 1; i <= 14; i++) { const d = addDaysISO(hoje, -i), t = aguaTotal(d); if (t) sem += `<li><span class="ini-when">${ddmm(d)}</span><span>${litros(t)}</span><small class="${t < m.ml ? "neg" : ""}">${t >= m.ml ? "meta batida" : `faltaram ${litros(m.ml - t)}`}</small></li>`; }
+  return sem ? `<ul class="ini-list">${sem}</ul>` : "";
 }
 function anotarAgua(ml) {
   const a = agua(); ml = Math.round(ml);
@@ -4519,7 +4536,7 @@ function diaVistoAtual() { const hoje = localTodayISO(); if (!diaVisto || diaVis
 function verDiaHTML() {
   const hoje = localTodayISO(), d = diaVistoAtual(), b = balancoDia(d), reg = registrosTreino().filter((r) => r.dia === d);
   const aguaL = aguaDoDia(d), aguaT = aguaTotal(d), am = aguaMeta(), pesos = pesagens().filter((p) => pesoQuando(p.em).dia === d);
-  let h = `<section class="ini-card" style="margin-top:16px;" id="tr-ver-dia"><header><h3>${iconSVG("calendar")}Ver outro dia</h3></header>`;
+  let h = "";
   h += `<div class="tr-dia-nav"><button class="btn btn-outline" data-action="tr-dia-mover" data-passo="-1" aria-label="Dia anterior">‹</button><input type="date" class="field" id="tr-dia-input" value="${d}" max="${addDaysISO(hoje, -1)}" /><button class="btn btn-outline" data-action="tr-dia-mover" data-passo="1" aria-label="Próximo dia" ${addDaysISO(d, 1) >= hoje ? "disabled" : ""}>›</button></div>`;
   h += `<p class="tr-dia-titulo"><b>${esc(dataExtenso(d))}</b></p>`;
   if (b.gasto) h += `<div class="al-saldo ${b.saldo >= 0 ? "" : "neg"}"><b>${b.saldo >= 0 ? "Déficit" : "Acima do gasto"} de ${kcalFmt(Math.abs(b.saldo))}</b><small>gasto ${kcalFmt(b.gasto)} · comido ${kcalFmt(b.comido)}${b.prot ? ` · ${Math.round(b.prot)} g de proteína` : ""}</small></div>` + gastoComposicaoHTML(b.gd, d);
@@ -4530,7 +4547,7 @@ function verDiaHTML() {
   h += `<h3 class="tf-sub">Água</h3><p class="ini-mini">${aguaT ? `${litros(aguaT)} de ${litros(am.ml)}${aguaT >= am.ml ? " · meta batida" : ""}` : "Nada anotado neste dia."}</p>`;
   if (aguaL.length) h += `<ul class="ini-list">${aguaL.map((r) => `<li><span class="ini-when">${pesoQuando(r.em).hora}</span><span>${Math.round(numT(r.ml))} ml</span></li>`).join("")}</ul>`;
   h += `<h3 class="tf-sub">Peso</h3><p class="ini-mini">${pesos.length ? pesos.map((p) => `${kgFmt(p.kg)} às ${pesoQuando(p.em).hora}`).join(" · ") : "Sem pesagem neste dia."}</p>`;
-  return h + `</section>`;
+  return h;
 }
 function alimentacaoHTML() {
   const a = alim(), hoje = localTodayISO(), b = balancoDia(hoje), mar = marmitaDaSemana(), pratos = pratosDeSempre();
@@ -4540,7 +4557,7 @@ function alimentacaoHTML() {
     h += `<div class="al-saldo ${def ? "" : "neg"}"><b>${def ? "Déficit" : "Acima do gasto"} de ${kcalFmt(Math.abs(b.saldo))}</b><small>gasto de hoje ${kcalFmt(b.gasto)} · comido ${kcalFmt(b.comido)}${b.prot ? ` · ${Math.round(b.prot)} g de proteína` : ""}</small></div><div class="ini-prog"><span style="width:${pct}%"></span></div>`;
     h += gastoComposicaoHTML(b.gd);
   } else h += `<p class="ini-mini">Informe abaixo o seu gasto base, sem exercício, para eu calcular o déficit.</p>`;
-  if (b.l.length) h += `<ul class="ini-list">${[...b.l].sort((x, y) => String(x.hora).localeCompare(String(y.hora))).map((r) => `<li><span class="ini-when">${txtT(r.hora, 5)}</span><span>${txtT(r.nome, 120)}</span><small>${r.kcal ? kcalFmt(numT(r.kcal)) : "sem kcal"}</small>${r.chat ? "" : `<button class="del-btn" data-action="al-excluir" data-id="${esc(r.id)}" title="Tirar">${iconSVG("trash")}</button>`}</li>`).join("")}</ul>`;
+  if (b.l.length) h += hsDet("alim-hoje", `O que você comeu hoje (${b.l.length})`, `<ul class="ini-list">${[...b.l].sort((x, y) => String(x.hora).localeCompare(String(y.hora))).map((r) => `<li><span class="ini-when">${txtT(r.hora, 5)}</span><span>${txtT(r.nome, 120)}</span><small>${r.kcal ? kcalFmt(numT(r.kcal)) : "sem kcal"}</small>${r.chat ? "" : `<button class="del-btn" data-action="al-excluir" data-id="${esc(r.id)}" title="Tirar">${iconSVG("trash")}</button>`}</li>`).join("")}</ul>`, { cls: "al-mais" });
   // Marmita da semana
   if (mar) h += `<div class="al-marmita"><div class="al-mar-txt"><small>Marmita da semana · montada em ${ddmm(mar.dia)}</small><b>${txtT(mar.nome, 60)}</b><span>${itensLinha(mar.itens)}</span></div><button class="btn btn-primary" data-action="al-marmita"><span>+ Comi</span><small>${kcalFmt(mar.kcal)}${mar.prot ? ` · ${Math.round(mar.prot)} g prot.` : ""}</small></button></div>`;
   // Refeições de sempre
@@ -4551,11 +4568,12 @@ function alimentacaoHTML() {
   h += `<details class="al-mais"><summary>Anotar à mão</summary><form class="al-form tf-form" id="al-form"><input class="field" name="nome" placeholder="O que você comeu" /><div class="tf-linha"><label class="field-label">kcal<input class="field" name="kcal" inputmode="numeric" /></label><label class="field-label">Proteína (g)<input class="field" name="prot" inputmode="numeric" /></label><label class="field-label">Hora<input type="time" class="field" name="hora" /></label></div><input type="hidden" name="dia" value="${hoje}" /><label class="tf-dia al-guardar"><input type="checkbox" name="guardar" /><span>guardar nas refeições de sempre</span></label><button type="submit" class="btn btn-primary">Anotar</button></form></details>`;
   h += `<details class="al-mais"><summary>Cadastrar um alimento</summary><form class="al-form tf-form" id="al-alimento-form"><input class="field" name="nome" placeholder="Nome (ex.: pão de forma da marca X)" /><div class="tf-linha"><label class="field-label">kcal a cada 100 g<input class="field" name="kcal" inputmode="decimal" /></label><label class="field-label">Proteína a cada 100 g<input class="field" name="prot" inputmode="decimal" /></label><label class="field-label">Porção em g (opcional)<input class="field" name="pg" inputmode="decimal" /></label></div><input class="field" name="pn" placeholder="Nome da porção (ex.: 1 fatia)" /><button type="submit" class="btn btn-outline">Guardar na base</button></form>${a.alimentos.length ? `<ul class="ini-list">${a.alimentos.map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${numT(x.kcal)} kcal / 100 g</small><button class="del-btn" data-action="al-alimento-excluir" data-id="${esc(x.id)}" title="Tirar da base">${iconSVG("trash")}</button></li>`).join("")}</ul>` : ""}<p class="ini-mini">Os valores da base são aproximados, da tabela TACO, e as comidas já prontas (arroz e feijão cozidos). Pratos e alimentos novos você também pode me mandar pelo chat.</p></details>`;
   h += `<form class="al-gasto" id="al-gasto"><label class="field-label">Gasto base por dia, sem exercício (kcal)<input class="field" name="gasto" inputmode="numeric" value="${gastoBase() || ""}" placeholder="ex.: 2400" /></label><label class="field-label">Musculação (kcal por kg a cada hora)<input class="field" name="fator" inputmode="decimal" value="${String(fatorMusculacao()).replace(".", ",")}" placeholder="4" /></label><button type="submit" class="btn btn-outline">Salvar</button></form><p class="ini-mini">Bike, academia e atividades extras só entram no gasto quando você lança, na parte Lançar atividade.</p>`;
-  // semana
-  let sem = "";
-  for (let i = 6; i >= 0; i--) { const d = addDaysISO(hoje, -i), x = balancoDia(d); if (x.l.length) sem += `<li class="tr-dia-link" data-action="tr-dia-ver" data-dia="${d}" title="Ver o dia ${ddmm(d)}"><span class="ini-when">${ddmm(d)}</span><span>${kcalFmt(x.comido)}</span><small class="${x.saldo !== null && x.saldo < 0 ? "neg" : ""}">${x.saldo === null ? "" : x.saldo >= 0 ? `déficit ${kcalFmt(x.saldo)}` : `acima ${kcalFmt(-x.saldo)}`}</small></li>`; }
-  if (sem) h += `<h3 class="tf-sub">Últimos 7 dias</h3><ul class="ini-list">${sem}</ul>`;
   return h + `</section>`;
+}
+function alimHistHTML() {
+  const hoje = localTodayISO(); let sem = "";
+  for (let i = 1; i <= 14; i++) { const d = addDaysISO(hoje, -i), x = balancoDia(d); if (x.l.length) sem += `<li class="tr-dia-link" data-action="tr-dia-ver" data-dia="${d}" title="Ver o dia ${ddmm(d)}"><span class="ini-when">${ddmm(d)}</span><span>${kcalFmt(x.comido)}</span><small class="${x.saldo !== null && x.saldo < 0 ? "neg" : ""}">${x.saldo === null ? "" : x.saldo >= 0 ? `déficit ${kcalFmt(x.saldo)}` : `acima ${kcalFmt(-x.saldo)}`}</small></li>`; }
+  return sem ? `<ul class="ini-list">${sem}</ul>` : "";
 }
 
 // ---------- Gráficos (17/12): água, gasto, comido × gasto, proteína e peso ao longo dos dias ----------
@@ -4701,6 +4719,19 @@ function graficosHTML() {
   return h + g + `</section>`;
 }
 
+// ---------- Listas que abrem e fecham (o estado fica guardado neste aparelho) ----------
+function hsAberto(k, padrao) { try { const v = localStorage.getItem("lc-hs-" + k); return v === null ? !!padrao : v === "1"; } catch (e) { return !!padrao; } }
+function hsMarcar(k, aberto) { try { localStorage.setItem("lc-hs-" + k, aberto ? "1" : "0"); } catch (e) {} }
+function hsDet(k, titulo, corpo, o) {
+  o = o || {};
+  return `<details class="${o.cls || "hs-item"}" data-hs="${k}"${o.id ? ` id="${o.id}"` : ""}${hsAberto(k, o.aberto) ? " open" : ""}><summary>${titulo}</summary>${o.cls ? corpo : `<div class="hs-corpo">${corpo}</div>`}</details>`;
+}
+let hsLigado = false;
+function hsLigar() {
+  if (hsLigado) return; const app = document.getElementById("app"); if (!app) return;
+  hsLigado = true;
+  app.addEventListener("toggle", (e) => { const d = e.target; if (d && d.matches && d.matches("details[data-hs]")) hsMarcar(d.getAttribute("data-hs"), d.open); }, true);
+}
 // ---------- Cartão do Início e aba ----------
 function treinosCartaoInicioHTML() {
   const hoje = localTodayISO(), reg = registrosTreino().filter((r) => r.dia === hoje), f = fichaAtual(), tr = trocaInfo(f), b = balancoDia(hoje);
@@ -4741,63 +4772,68 @@ function buildTreinosHTML() {
   const hoje = localTodayISO(), f = fichaAtual(), tr = trocaInfo(f), todos = registrosTreino(), reg = todos.filter((r) => r.dia === hoje);
   let h = `<div class="ini"><header class="ini-head"><div><p class="ini-date">${esc(dataExtenso(hoje))}</p><h1>Treinos e alimentação</h1></div><button class="btn btn-outline" data-action="tr-gr-ir">${iconSVG("bars")}Ver gráficos</button></header>`;
   h += `<div class="tf-grid"><div>`;
-  // Começar treino
   const divs = f && Array.isArray(f.conteudo.divisoes) ? f.conteudo.divisoes : [];
   h += `<section class="ini-card tr-comecar"><header><h3>${iconSVG("dumbbell")}Treinar agora</h3></header><div class="tr-divs">`;
   divs.slice(0, 7).forEach((dv) => { h += `<button class="btn btn-primary" data-action="tr-comecar" data-div="${esc(String(dv.nome))}">Treino ${txtT(dv.nome, 12)}<small>${txtT(dv.foco, 40)}</small></button>`; });
   h += `<button class="btn btn-outline" data-action="tr-comecar" data-div="">Treino livre</button></div><p class="ini-mini">Marca o início e o fim, conta o descanso entre as séries e guarda os pesos.</p>${reg.length ? "" : eduMomento("treino", "Nada lançado hoje ainda. Escolha o treino acima ou lance a bike mais abaixo.", "compacto")}</section>`;
-  // Hoje
   const t = reg.filter((r) => r.tipo === "treino"), at = reg.filter((r) => r.tipo === "atividade");
   if (t.length || at.length) {
     h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("checks")}Feito hoje</h3></header>`;
     if (t.length) h += eduMomento("comemorando", "Treino de hoje feito!", "compacto");
-    t.forEach((r) => {
+    t.forEach((r, i) => {
       h += `<p class="tr-titulo">${treinoLinhaHTML(r.c)}</p>`;
-      if (Array.isArray(r.c.exercicios) && r.c.exercicios.length) h += `<ul class="ini-list">${r.c.exercicios.slice(0, 15).map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${[x.series && x.reps ? `${txtT(x.series, 6)}×${txtT(x.reps, 10)}` : x.series ? `${txtT(x.series, 6)} séries` : "", x.carga ? txtT(x.carga, 16) : ""].filter(Boolean).join(" · ")}</small></li>`).join("")}</ul>`;
+      const ex = Array.isArray(r.c.exercicios) ? r.c.exercicios.slice(0, 15) : [];
+      if (ex.length) h += hsDet("feito-ex", `Exercícios (${ex.length})`, `<ul class="ini-list">${ex.map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${[x.series && x.reps ? `${txtT(x.series, 6)}×${txtT(x.reps, 10)}` : x.series ? `${txtT(x.series, 6)} séries` : "", x.carga ? txtT(x.carga, 16) : ""].filter(Boolean).join(" · ")}</small></li>`).join("")}</ul>`, { cls: "al-mais" });
     });
     at.forEach((r) => { h += `<p class="tr-titulo">${atividadeLinhaHTML(r.c)}${r.c.obs ? ` <small>${txtT(r.c.obs, 80)}</small>` : ""} <button class="del-btn" data-action="tr-sessao-excluir" data-id="${esc(r.id)}" title="Tirar">${iconSVG("trash")}</button></p>`; });
     h += `</section>`;
   }
-  // Lançar atividade: bike, academia, futebol e extras, com dia e hora que você pode mudar
   { const agora = agoraHora(), kb = kcalBike(1, hoje);
     h += `<section class="ini-card" style="margin-top:16px;" id="tr-lancar"><header><h3>${iconSVG("plus")}Lançar atividade</h3></header><p class="ini-mini">Só entra no gasto do dia o que você lançar aqui. Mude o dia e a hora para lançar algo que esqueceu.</p><div class="tf-linha" id="tr-quando"><label class="field-label">Dia<input type="date" class="field" name="dia" value="${hoje}" max="${hoje}" /></label><label class="field-label">Hora<input type="time" class="field" name="hora" value="${agora}" /></label></div>`;
     h += `<h3 class="tf-sub">Bike para o trabalho</h3><div class="al-prontas"><button class="btn btn-outline" data-action="tr-bike" data-trechos="2">+ Ida e volta <small>${String(BIKE_TRECHO_KM * 2).replace(".", ",")} km · ${kcalFmt(kcalBike(2, hoje))}</small></button><button class="btn btn-outline" data-action="tr-bike" data-trechos="1">+ Só um trecho <small>${String(BIKE_TRECHO_KM).replace(".", ",")} km · ${kcalFmt(kb)}</small></button></div>`;
     h += `<h3 class="tf-sub">Academia</h3><div class="tf-linha tr-acad"><label class="field-label">Minutos de treino<input class="field" name="acad-min" id="tr-acad-min" inputmode="numeric" value="60" /></label><button class="btn btn-outline" data-action="tr-academia">+ Academia <small>${kcalFmt(kcalAcademia(60, hoje))} por hora</small></button></div><p class="ini-mini">O treino feito com o cronômetro já conta sozinho. Use este botão quando treinar sem ele.</p>`;
     h += `<h3 class="tf-sub">Futebol society</h3><div class="al-prontas">${FUTEBOL_OPCOES.map((o) => `<button class="btn btn-outline" data-action="tr-futebol" data-id="${o.id}">+ ${o.rotulo} <small>${o.min} min · ${kcalFmt(o.kcal)}</small></button>`).join("")}</div>`;
     h += `<h3 class="tf-sub">Outra atividade</h3><form id="tr-ativ-form" class="tf-form"><input class="field" name="atividade" list="tr-ativ-lista" placeholder="Ex.: caminhada" /><datalist id="tr-ativ-lista">${ATIVIDADES.map((x) => `<option value="${x}"></option>`).join("")}</datalist><div class="tf-linha"><label class="field-label">Minutos<input class="field" name="min" inputmode="numeric" /></label><label class="field-label">kcal<input class="field" name="kcal" inputmode="numeric" /></label></div><button type="submit" class="btn btn-primary">Anotar</button></form></section>`; }
-  // 14 dias
-  h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("calendar")}Últimos 14 dias</h3></header><div class="tr-dias">`;
-  let qtd = 0;
-  for (let i = 13; i >= 0; i--) {
-    const d = addDaysISO(hoje, -i), l = todos.filter((r) => r.dia === d), tt = l.filter((r) => r.tipo === "treino" || r.c.cat === "academia");
-    if (tt.length) qtd++;
-    h += `<div class="tr-dia ${tt.length ? "feito" : l.length ? "extra" : ""} ${i === 0 ? "hoje" : ""}" ${i ? `data-action="tr-dia-ver" data-dia="${d}" role="button" tabindex="0"` : ""} title="${ddmm(d)}${l.length ? ": " + esc(l.map((r) => String(r.tipo === "treino" ? r.c.divisao || "treino" : r.c.atividade)).join(", ")) : ""}"><small>${DIAS_SEM[diaSemana(d)]}</small><span>${tt.length ? esc(String(tt[0].c.divisao || "✓").slice(0, 2)) : l.length ? "+" : ""}</span></div>`;
-  }
-  h += `</div><p class="ini-mini">${qtd} treino${qtd === 1 ? "" : "s"} nos últimos 14 dias.</p></section>`;
-  const hist = todos.filter((r) => r.dia < hoje).slice(0, 10);
-  if (hist.length) h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("bars")}Anteriores</h3></header><ul class="ini-list">${hist.map((r) => `<li><span class="ini-when">${ddmm(r.dia)}</span><span>${r.tipo === "treino" ? treinoLinhaHTML(r.c) : atividadeLinhaHTML(r.c)}</span>${r.origem === "app" ? `<button class="del-btn" data-action="tr-sessao-excluir" data-id="${esc(r.id)}" title="Excluir">${iconSVG("trash")}</button>` : ""}</li>`).join("")}</ul></section>`;
   h += `</div><div>`;
   h += pesoHTML();
   h += aguaHTML();
   h += alimentacaoHTML();
-  h += verDiaHTML();
-  // Ficha
-  h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("checks")}Ficha atual</h3>${tr ? `<span class="ini-tag ${tr.n < 0 ? "neg" : tr.n <= 7 ? "warn" : ""}">${tr.txt}</span>` : ""}</header>`;
-  if (!f) h += `<p class="ini-mini">Nenhuma ficha guardada ainda. Peça no chat e eu monto uma, com a data de troca marcada na sua agenda.</p>`;
+  h += `</div></div>`;
+  h += graficosHTML();
+  // Históricos: no fim da aba, fechados
+  let dias = `<div class="tr-dias">`, qtd = 0;
+  for (let i = 13; i >= 0; i--) {
+    const d = addDaysISO(hoje, -i), l = todos.filter((r) => r.dia === d), tt = l.filter((r) => r.tipo === "treino" || r.c.cat === "academia");
+    if (tt.length) qtd++;
+    dias += `<div class="tr-dia ${tt.length ? "feito" : l.length ? "extra" : ""} ${i === 0 ? "hoje" : ""}" ${i ? `data-action="tr-dia-ver" data-dia="${d}" role="button" tabindex="0"` : ""} title="${ddmm(d)}${l.length ? ": " + esc(l.map((r) => String(r.tipo === "treino" ? r.c.divisao || "treino" : r.c.atividade)).join(", ")) : ""}"><small>${DIAS_SEM[diaSemana(d)]}</small><span>${tt.length ? esc(String(tt[0].c.divisao || "✓").slice(0, 2)) : l.length ? "+" : ""}</span></div>`;
+  }
+  dias += `</div>`;
+  const hist = todos.filter((r) => r.dia < hoje).slice(0, 10);
+  const anteriores = hist.length ? `<h3 class="tf-sub">Anteriores</h3><ul class="ini-list">${hist.map((r) => `<li><span class="ini-when">${ddmm(r.dia)}</span><span>${r.tipo === "treino" ? treinoLinhaHTML(r.c) : atividadeLinhaHTML(r.c)}</span>${r.origem === "app" ? `<button class="del-btn" data-action="tr-sessao-excluir" data-id="${esc(r.id)}" title="Excluir">${iconSVG("trash")}</button>` : ""}</li>`).join("")}</ul>` : "";
+  let ficha = "";
+  if (!f) ficha = `<p class="ini-mini">Nenhuma ficha guardada ainda. Peça no chat e eu monto uma, com a data de troca marcada na sua agenda.</p>`;
   else {
     const c = f.conteudo;
-    h += `<p class="tr-titulo"><b>${txtT(c.nome, 60)}</b> <small>desde ${ddmm(f.dia)}</small></p>`;
+    ficha += `<p class="tr-titulo"><b>${txtT(c.nome, 60)}</b> <small>desde ${ddmm(f.dia)}</small></p>`;
     (Array.isArray(c.divisoes) ? c.divisoes : []).slice(0, 7).forEach((dv) => {
-      h += `<h3 class="tf-sub">${txtT(dv.nome, 30)}${dv.foco ? ` · ${txtT(dv.foco, 60)}` : ""}</h3><ul class="ini-list">${(Array.isArray(dv.exercicios) ? dv.exercicios : []).slice(0, 12).map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${x.series && x.reps ? `${txtT(x.series, 6)}×${txtT(x.reps, 10)}` : ""}${x.obs ? " · " + txtT(x.obs, 60) : ""}</small></li>`).join("")}</ul>`;
+      ficha += `<h3 class="tf-sub">${txtT(dv.nome, 30)}${dv.foco ? ` · ${txtT(dv.foco, 60)}` : ""}</h3><ul class="ini-list">${(Array.isArray(dv.exercicios) ? dv.exercicios : []).slice(0, 12).map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${x.series && x.reps ? `${txtT(x.series, 6)}×${txtT(x.reps, 10)}` : ""}${x.obs ? " · " + txtT(x.obs, 60) : ""}</small></li>`).join("")}</ul>`;
     });
-    if (c.obs) h += `<p class="ini-mini">${txtT(c.obs, 300)}</p>`;
+    if (c.obs) ficha += `<p class="ini-mini">${txtT(c.obs, 300)}</p>`;
   }
-  h += `</section></div></div>`;
-  h += graficosHTML();
+  const ps = pesagens(), pesoH = pesoHistHTML(), aguaH = aguaHistHTML(), alimH = alimHistHTML();
+  h += `<section class="ini-card" style="margin-top:16px;" id="tr-historicos"><header><h3>${iconSVG("calendar")}Históricos</h3></header><div class="hs-lista">`;
+  h += hsDet("treinos", `Treinos e atividades<small>${qtd} treino${qtd === 1 ? "" : "s"} em 14 dias</small>`, dias + `<p class="ini-mini">Toque num dia para ver tudo o que ficou registrado nele.</p>` + anteriores);
+  h += hsDet("ficha", `Ficha atual<small>${tr ? esc(tr.txt) : f ? "" : "nenhuma"}</small>`, ficha);
+  h += hsDet("dia", `Ver outro dia<small>${ddmm(diaVistoAtual())}</small>`, verDiaHTML(), { id: "tr-ver-dia" });
+  if (pesoH) h += hsDet("peso", `Pesagens<small>${ps.length} registro${ps.length === 1 ? "" : "s"}</small>`, pesoH);
+  if (aguaH) h += hsDet("agua", `Água dos dias anteriores<small>últimos 14 dias</small>`, aguaH);
+  if (alimH) h += hsDet("alim", `Alimentação dos dias anteriores<small>últimos 14 dias</small>`, alimH);
+  h += `</div></section>`;
   return h + `</div>`;
 }
 function ligarTreinos() {
   grLigarHover();
+  hsLigar();
   const ex = document.getElementById("tr-ex-form");
   if (ex) ex.addEventListener("submit", (e) => { e.preventDefault(); const n = document.getElementById("tr-ex-nome").value.trim(); if (!n || !state.treinoAtivo) return; const ult = ultimaSerie(n); state.treinoAtivo.exercicios.push({ nome: n, meta: "", series: Array.from({ length: 3 }, () => ({ carga: ult && ult.carga ? String(ult.carga) : "", reps: "", feita: false })) }); persist(); render(); });
   document.querySelectorAll("input[data-tr]").forEach((inp) => {
@@ -4838,7 +4874,8 @@ function acaoTreino(action, el) {
   else if (action === "tr-gr-periodo") { const n = Number(el.dataset.n); if (GR_PERIODOS.includes(n)) { try { localStorage.setItem("lc-graf-dias", String(n)); } catch (e) {} render(); } }
   else if (action === "tr-gr-toggle") { try { localStorage.setItem("lc-graf-fechado", grAberto() ? "1" : "0"); } catch (e) {} render(); }
   else if (action === "tr-gr-ir") { const c = document.getElementById("tr-graficos"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
-  else if (action === "tr-dia-ver") { diaVisto = el.dataset.dia; render(); const c = document.getElementById("tr-ver-dia"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  else if (action === "tr-hs-ir") { const c = document.getElementById("tr-historicos"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  else if (action === "tr-dia-ver") { diaVisto = el.dataset.dia; hsMarcar("dia", true); render(); const c = document.getElementById("tr-ver-dia"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   else if (action === "tr-dia-mover") { const n = addDaysISO(diaVistoAtual(), Number(el.dataset.passo) || 0); if (n < localTodayISO()) { diaVisto = n; render(); } }
   else if (action === "tr-bike") { const n = el.dataset.trechos === "1" ? 1 : 2, q = quandoLancar(); if (q) lancarAtividade("bike", n === 2 ? "Bike ida e volta" : "Bike, um trecho", 0, kcalBike(n, q.dia)); }
   else if (action === "tr-academia") { const m = Math.round(numT((document.getElementById("tr-acad-min") || {}).value)); if (!(m >= 10 && m <= 240)) { mostrarAviso("Escreva os minutos de treino, entre 10 e 240."); return true; } const q = quandoLancar(); if (q) lancarAtividade("academia", "Academia", m, kcalAcademia(m, q.dia)); }
