@@ -875,6 +875,28 @@
   .al-compo-l li { font-size: 13px; }
 .tr-dia-nav { display: flex; gap: 8px; align-items: center; }
   .hs-lista { display: flex; flex-direction: column; }
+  .ini.tr-largo { max-width: 1720px; }
+  .tr-lay { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .tr-lay > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .tr-lay > div > .ini-card { margin: 0 !important; }
+  .tr-lay > div > .ini-card:last-child { flex: 1 1 auto; }
+  .tr-a, .tr-b, .tr-c { grid-column: span 2; }
+  .tr-d, .tr-e { grid-column: span 3; }
+  .tr-largo .gr-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tr-largo .gr-grid > .gr-box { grid-column: span 3; }
+  .tr-largo .gr-grid > .gr-box.gr-p1, .tr-largo .gr-grid > .gr-box.gr-p2, .tr-largo .gr-grid > .gr-box.gr-p3 { grid-column: span 2; }
+  .gr-p1 { order: 1; } .gr-p2 { order: 2; } .gr-p3 { order: 3; } .gr-g1 { order: 4; } .gr-g2 { order: 5; }
+  @media (max-width: 1279px) {
+    .tr-a { grid-column: span 6; }
+    .tr-b, .tr-c, .tr-d, .tr-e { grid-column: span 3; }
+    .tr-largo .gr-grid > .gr-box, .tr-largo .gr-grid > .gr-box.gr-p2, .tr-largo .gr-grid > .gr-box.gr-p3 { grid-column: span 3; }
+    .tr-largo .gr-grid > .gr-box.gr-p1 { grid-column: span 6; }
+  }
+  @media (max-width: 860px) {
+    .tr-lay, .tr-largo .gr-grid { grid-template-columns: minmax(0, 1fr); }
+    .tr-lay > div, .tr-largo .gr-grid > .gr-box, .tr-largo .gr-grid > .gr-box.gr-p1, .tr-largo .gr-grid > .gr-box.gr-p2, .tr-largo .gr-grid > .gr-box.gr-p3 { grid-column: auto; }
+    .tr-lay > div > .ini-card:last-child { flex: 0 0 auto; }
+  }
   .hs-item { border-top: 1px solid var(--line); }
   .hs-item:first-child { border-top: 0; }
   .hs-item > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 2px; font-weight: 600; }
@@ -1117,9 +1139,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.17-leme-m";
+const APP_VERSAO = "2026.12.17-leme-n";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.17-leme-n", "Aba Treinos e alimentação arrumada para PC e celular: no computador ela usa a largura da tela, com Treinar agora, Peso e Água lado a lado, e Alimentação de hoje ao lado de Lançar atividade, sem buracos entre os quadros. O cadastro de alimentos e o gasto base foram para um quadro de ajustes. Os gráficos ficam em duas fileiras completas (peso, água e proteína; gasto e comido × gasto). No celular tudo vem numa coluna só, na mesma ordem."],
   ["2026.12.17-leme-m", "Aba Treinos e alimentação mais curta: os históricos (treinos anteriores, ficha atual, ver outro dia, pesagens, água e comida dos dias anteriores) ficam no fim da aba, depois dos gráficos, fechados, e o que você abrir fica aberto. As listas de hoje (exercícios, água e refeições) também abrem com um toque."],
   ["2026.12.17-leme-l", "Gráficos na aba Treinos e alimentação: água do dia com a linha da meta, gasto calórico (base, bike, academia e extras), comido × gasto, proteína e peso, nos últimos 7, 14 ou 30 dias. Toque num dia para ver os números dele; hoje aparece mais claro e fica fora das médias. Há também uma tabela com os mesmos números, e um atalho no alto da aba leva até os gráficos."],
   ["2026.12.16-leme-k", "Contas de gasto mais prudentes: a bike e o futebol society lançados pelos botões passam a contar 60% da estimativa anterior (cerca de 0,54 kcal por kg em cada trecho de bike; futebol 279, 372 ou 496 kcal). A musculação usa o fator que você salvou (2,4, também 60% do padrão)."],
@@ -4566,6 +4589,11 @@ function alimentacaoHTML() {
   const base = baseAlimentos();
   h += `<h3 class="tf-sub">Da base de alimentos</h3><form class="al-form tf-form al-base" id="al-base-form"><input class="field" name="alimento" list="al-base-lista" placeholder="Buscar alimento (ex.: arroz, banana, ovo)" autocomplete="off" /><datalist id="al-base-lista">${base.map((x) => `<option value="${esc(x.nome)}"></option>`).join("")}</datalist><div class="tf-linha"><label class="field-label">Quanto<input class="field" name="qtd" inputmode="decimal" placeholder="ex.: 80" /></label><label class="field-label">Medida<select class="field" name="un"><option value="g">gramas</option></select></label><label class="field-label">Hora<input type="time" class="field" name="hora" /></label></div><p class="al-prev ini-mini"></p><button type="submit" class="btn btn-primary">Anotar</button></form>`;
   h += `<details class="al-mais"><summary>Anotar à mão</summary><form class="al-form tf-form" id="al-form"><input class="field" name="nome" placeholder="O que você comeu" /><div class="tf-linha"><label class="field-label">kcal<input class="field" name="kcal" inputmode="numeric" /></label><label class="field-label">Proteína (g)<input class="field" name="prot" inputmode="numeric" /></label><label class="field-label">Hora<input type="time" class="field" name="hora" /></label></div><input type="hidden" name="dia" value="${hoje}" /><label class="tf-dia al-guardar"><input type="checkbox" name="guardar" /><span>guardar nas refeições de sempre</span></label><button type="submit" class="btn btn-primary">Anotar</button></form></details>`;
+  return h + `</section>`;
+}
+function ajustesAlimHTML() {
+  const a = alim();
+  let h = `<section class="ini-card"><header><h3>${iconSVG("ruler")}Ajustes de alimentação e gasto</h3></header>`;
   h += `<details class="al-mais"><summary>Cadastrar um alimento</summary><form class="al-form tf-form" id="al-alimento-form"><input class="field" name="nome" placeholder="Nome (ex.: pão de forma da marca X)" /><div class="tf-linha"><label class="field-label">kcal a cada 100 g<input class="field" name="kcal" inputmode="decimal" /></label><label class="field-label">Proteína a cada 100 g<input class="field" name="prot" inputmode="decimal" /></label><label class="field-label">Porção em g (opcional)<input class="field" name="pg" inputmode="decimal" /></label></div><input class="field" name="pn" placeholder="Nome da porção (ex.: 1 fatia)" /><button type="submit" class="btn btn-outline">Guardar na base</button></form>${a.alimentos.length ? `<ul class="ini-list">${a.alimentos.map((x) => `<li><span>${txtT(x.nome, 60)}</span><small>${numT(x.kcal)} kcal / 100 g</small><button class="del-btn" data-action="al-alimento-excluir" data-id="${esc(x.id)}" title="Tirar da base">${iconSVG("trash")}</button></li>`).join("")}</ul>` : ""}<p class="ini-mini">Os valores da base são aproximados, da tabela TACO, e as comidas já prontas (arroz e feijão cozidos). Pratos e alimentos novos você também pode me mandar pelo chat.</p></details>`;
   h += `<form class="al-gasto" id="al-gasto"><label class="field-label">Gasto base por dia, sem exercício (kcal)<input class="field" name="gasto" inputmode="numeric" value="${gastoBase() || ""}" placeholder="ex.: 2400" /></label><label class="field-label">Musculação (kcal por kg a cada hora)<input class="field" name="fator" inputmode="decimal" value="${String(fatorMusculacao()).replace(".", ",")}" placeholder="4" /></label><button type="submit" class="btn btn-outline">Salvar</button></form><p class="ini-mini">Bike, academia e atividades extras só entram no gasto quando você lança, na parte Lançar atividade.</p>`;
   return h + `</section>`;
@@ -4700,19 +4728,19 @@ function graficosHTML() {
   { const ps = dias.filter((x) => x.peso != null);
     let res = "Sem pesagem no período.";
     if (ps.length) { const u = ps[ps.length - 1], p = ps[0]; res = `${kgFmt(u.peso)} em ${ddmm(u.dia)}${ps.length > 1 ? ` · ${difKg(u.peso - p.peso)} desde ${ddmm(p.dia)}` : ""}`; }
-    g += `<div class="gr-box"><p class="gr-tit">Peso</p>${ps.length ? grSVG({ titulo: "Peso por dia", dias, linha: { nome: "Peso", v: (x) => x.peso, cor: C.a, pontos: true }, min0: false, passoMin: 0.5, fmtY: (v) => grNum(v, v % 1 ? 1 : 0) }) : ""}<p class="gr-res">${res}</p></div>`; }
+    g += `<div class="gr-box gr-p1"><p class="gr-tit">Peso</p>${ps.length ? grSVG({ titulo: "Peso por dia", dias, linha: { nome: "Peso", v: (x) => x.peso, cor: C.a, pontos: true }, min0: false, passoMin: 0.5, fmtY: (v) => grNum(v, v % 1 ? 1 : 0) }) : ""}<p class="gr-res">${res}</p></div>`; }
   // Água
   { const l = comp.map((x) => x.agua), med = grMedia(l), bat = comp.filter((x) => x.agua >= m.ml).length;
-    g += `<div class="gr-box"><p class="gr-tit">Água</p>${grLegenda([{ nome: "Água do dia", cor: C.a }, { nome: `Meta ${litros(m.ml)}`, cor: C.ref, linha: true }])}${grSVG({ titulo: "Água por dia", dias, pilhas: [{ nome: "Água", cor: C.a, v: (x) => x.agua }], meta: { v: m.ml }, fmtY: (v) => grNum(v / 1000, v % 1000 ? 1 : 0) + (v ? " L" : "") })}<p class="gr-res">${med != null ? `Média de ${litros(Math.round(med / 100) * 100)} por dia · meta batida em ${bat} de ${comp.length} dia${comp.length === 1 ? "" : "s"}` : "Ainda sem um dia completo."}</p></div>`; }
+    g += `<div class="gr-box gr-p2"><p class="gr-tit">Água</p>${grLegenda([{ nome: "Água do dia", cor: C.a }, { nome: `Meta ${litros(m.ml)}`, cor: C.ref, linha: true }])}${grSVG({ titulo: "Água por dia", dias, pilhas: [{ nome: "Água", cor: C.a, v: (x) => x.agua }], meta: { v: m.ml }, fmtY: (v) => grNum(v / 1000, v % 1000 ? 1 : 0) + (v ? " L" : "") })}<p class="gr-res">${med != null ? `Média de ${litros(Math.round(med / 100) * 100)} por dia · meta batida em ${bat} de ${comp.length} dia${comp.length === 1 ? "" : "s"}` : "Ainda sem um dia completo."}</p></div>`; }
   // Gasto calórico
   { const l = comp.filter((x) => x.gasto).map((x) => x.gasto), med = grMedia(l), lb = comp.map((x) => x.gd.bike + x.gd.academia + x.gd.extra), mAt = grMedia(lb);
-    g += `<div class="gr-box"><p class="gr-tit">Gasto calórico</p>${grLegenda([{ nome: "Base", cor: C.base }, { nome: "Bike", cor: C.a }, { nome: "Academia", cor: C.b }, { nome: "Extras", cor: C.c }])}${grSVG({ titulo: "Gasto calórico por dia", dias, pilhas: [{ nome: "Base", cor: C.base, v: (x) => x.gd.total ? x.gd.base : 0 }, { nome: "Bike", cor: C.a, v: (x) => x.gd.bike }, { nome: "Academia", cor: C.b, v: (x) => x.gd.academia }, { nome: "Extras", cor: C.c, v: (x) => x.gd.extra }], fmtY: kc })}<p class="gr-res">${med != null ? `Média de ${kcalFmt(med)} por dia, ${kcalFmt(mAt)} delas em atividades` : "Ainda sem um dia completo."}</p></div>`; }
+    g += `<div class="gr-box gr-g1"><p class="gr-tit">Gasto calórico</p>${grLegenda([{ nome: "Base", cor: C.base }, { nome: "Bike", cor: C.a }, { nome: "Academia", cor: C.b }, { nome: "Extras", cor: C.c }])}${grSVG({ titulo: "Gasto calórico por dia", dias, pilhas: [{ nome: "Base", cor: C.base, v: (x) => x.gd.total ? x.gd.base : 0 }, { nome: "Bike", cor: C.a, v: (x) => x.gd.bike }, { nome: "Academia", cor: C.b, v: (x) => x.gd.academia }, { nome: "Extras", cor: C.c, v: (x) => x.gd.extra }], fmtY: kc })}<p class="gr-res">${med != null ? `Média de ${kcalFmt(med)} por dia, ${kcalFmt(mAt)} delas em atividades` : "Ainda sem um dia completo."}</p></div>`; }
   // Comido × gasto
   { const l = comp.filter((x) => x.comido != null), mc = grMedia(l.map((x) => x.comido)), ms = grMedia(l.filter((x) => x.saldo != null).map((x) => x.saldo));
-    g += `<div class="gr-box"><p class="gr-tit">Alimentação: comido × gasto</p>${grLegenda([{ nome: "Comido", cor: C.a }, { nome: "Gasto", cor: C.ref, linha: true }])}${grSVG({ titulo: "Calorias comidas e gasto por dia", dias, pilhas: [{ nome: "Comido", cor: C.a, v: (x) => x.comido || 0 }], linha: { nome: "Gasto", v: (x) => x.gasto, cor: C.ref, tracejada: true }, fmtY: kc })}<p class="gr-res">${mc != null ? `Média de ${kcalFmt(mc)} comidas por dia${ms != null ? ` · <span class="${ms < 0 ? "neg" : ""}">${ms >= 0 ? "déficit" : "acima do gasto"} médio de ${kcalFmt(Math.abs(ms))}</span>` : ""}` : "Ainda sem um dia completo com refeições anotadas."}</p></div>`; }
+    g += `<div class="gr-box gr-g2"><p class="gr-tit">Alimentação: comido × gasto</p>${grLegenda([{ nome: "Comido", cor: C.a }, { nome: "Gasto", cor: C.ref, linha: true }])}${grSVG({ titulo: "Calorias comidas e gasto por dia", dias, pilhas: [{ nome: "Comido", cor: C.a, v: (x) => x.comido || 0 }], linha: { nome: "Gasto", v: (x) => x.gasto, cor: C.ref, tracejada: true }, fmtY: kc })}<p class="gr-res">${mc != null ? `Média de ${kcalFmt(mc)} comidas por dia${ms != null ? ` · <span class="${ms < 0 ? "neg" : ""}">${ms >= 0 ? "déficit" : "acima do gasto"} médio de ${kcalFmt(Math.abs(ms))}</span>` : ""}` : "Ainda sem um dia completo com refeições anotadas."}</p></div>`; }
   // Proteína
   { const l = comp.filter((x) => x.prot != null).map((x) => x.prot), med = grMedia(l), kg = pesoRef(localTodayISO());
-    g += `<div class="gr-box"><p class="gr-tit">Proteína</p>${grSVG({ titulo: "Proteína por dia", dias, pilhas: [{ nome: "Proteína", cor: C.a, v: (x) => x.prot || 0 }], fmtY: (v) => grNum(v) + " g" })}<p class="gr-res">${med != null ? `Média de ${grNum(med)} g por dia${kg ? ` (${grNum(med / kg, 1)} g por kg)` : ""}` : "Ainda sem um dia completo com refeições anotadas."}</p></div>`; }
+    g += `<div class="gr-box gr-p3"><p class="gr-tit">Proteína</p>${grSVG({ titulo: "Proteína por dia", dias, pilhas: [{ nome: "Proteína", cor: C.a, v: (x) => x.prot || 0 }], fmtY: (v) => grNum(v) + " g" })}<p class="gr-res">${med != null ? `Média de ${grNum(med)} g por dia${kg ? ` (${grNum(med / kg, 1)} g por kg)` : ""}` : "Ainda sem um dia completo com refeições anotadas."}</p></div>`; }
   g += `</div>`;
   // Tabela (os mesmos números, para quem prefere ler)
   g += `<details class="al-mais"><summary>Ver em tabela</summary><div class="gr-tabela"><table><thead><tr><th>Dia</th><th>Água</th><th>Comido</th><th>Proteína</th><th>Gasto</th><th>Saldo</th><th>Peso</th></tr></thead><tbody>${[...dias].reverse().map((x) => `<tr><td>${x.hoje ? "hoje" : esc(grDiaCurto(x.dia))}</td><td>${x.agua ? litros(x.agua) : "–"}</td><td>${x.comido != null ? grNum(x.comido) : "–"}</td><td>${x.prot != null ? grNum(x.prot) + " g" : "–"}</td><td>${x.gasto ? grNum(x.gasto) : "–"}</td><td class="${x.saldo != null && x.saldo < 0 ? "neg" : ""}">${x.saldo != null ? (x.saldo >= 0 ? "−" : "+") + grNum(Math.abs(x.saldo)) : "–"}</td><td>${x.peso != null ? kgFmt(x.peso) : "–"}</td></tr>`).join("")}</tbody></table><p class="ini-mini">Calorias em kcal. Saldo: − é déficit (comeu menos que o gasto), + é acima do gasto.</p></div></details>`;
@@ -4770,15 +4798,15 @@ function lancarAtividade(cat, atividade, min, kcal) {
 function buildTreinosHTML() {
   if (state.treinoAtivo) return treinoAtivoHTML();
   const hoje = localTodayISO(), f = fichaAtual(), tr = trocaInfo(f), todos = registrosTreino(), reg = todos.filter((r) => r.dia === hoje);
-  let h = `<div class="ini"><header class="ini-head"><div><p class="ini-date">${esc(dataExtenso(hoje))}</p><h1>Treinos e alimentação</h1></div><button class="btn btn-outline" data-action="tr-gr-ir">${iconSVG("bars")}Ver gráficos</button></header>`;
-  h += `<div class="tf-grid"><div>`;
+  let h = `<div class="ini tr-largo"><header class="ini-head"><div><p class="ini-date">${esc(dataExtenso(hoje))}</p><h1>Treinos e alimentação</h1></div><button class="btn btn-outline" data-action="tr-gr-ir">${iconSVG("bars")}Ver gráficos</button></header>`;
+  h += `<div class="tr-lay"><div class="tr-a">`;
   const divs = f && Array.isArray(f.conteudo.divisoes) ? f.conteudo.divisoes : [];
   h += `<section class="ini-card tr-comecar"><header><h3>${iconSVG("dumbbell")}Treinar agora</h3></header><div class="tr-divs">`;
   divs.slice(0, 7).forEach((dv) => { h += `<button class="btn btn-primary" data-action="tr-comecar" data-div="${esc(String(dv.nome))}">Treino ${txtT(dv.nome, 12)}<small>${txtT(dv.foco, 40)}</small></button>`; });
   h += `<button class="btn btn-outline" data-action="tr-comecar" data-div="">Treino livre</button></div><p class="ini-mini">Marca o início e o fim, conta o descanso entre as séries e guarda os pesos.</p>${reg.length ? "" : eduMomento("treino", "Nada lançado hoje ainda. Escolha o treino acima ou lance a bike mais abaixo.", "compacto")}</section>`;
   const t = reg.filter((r) => r.tipo === "treino"), at = reg.filter((r) => r.tipo === "atividade");
   if (t.length || at.length) {
-    h += `<section class="ini-card" style="margin-top:16px;"><header><h3>${iconSVG("checks")}Feito hoje</h3></header>`;
+    h += `<section class="ini-card"><header><h3>${iconSVG("checks")}Feito hoje</h3></header>`;
     if (t.length) h += eduMomento("comemorando", "Treino de hoje feito!", "compacto");
     t.forEach((r, i) => {
       h += `<p class="tr-titulo">${treinoLinhaHTML(r.c)}</p>`;
@@ -4788,16 +4816,14 @@ function buildTreinosHTML() {
     at.forEach((r) => { h += `<p class="tr-titulo">${atividadeLinhaHTML(r.c)}${r.c.obs ? ` <small>${txtT(r.c.obs, 80)}</small>` : ""} <button class="del-btn" data-action="tr-sessao-excluir" data-id="${esc(r.id)}" title="Tirar">${iconSVG("trash")}</button></p>`; });
     h += `</section>`;
   }
+  h += `</div><div class="tr-b">` + pesoHTML() + `</div><div class="tr-c">` + aguaHTML() + `</div><div class="tr-d">` + alimentacaoHTML() + `</div><div class="tr-e">`;
   { const agora = agoraHora(), kb = kcalBike(1, hoje);
-    h += `<section class="ini-card" style="margin-top:16px;" id="tr-lancar"><header><h3>${iconSVG("plus")}Lançar atividade</h3></header><p class="ini-mini">Só entra no gasto do dia o que você lançar aqui. Mude o dia e a hora para lançar algo que esqueceu.</p><div class="tf-linha" id="tr-quando"><label class="field-label">Dia<input type="date" class="field" name="dia" value="${hoje}" max="${hoje}" /></label><label class="field-label">Hora<input type="time" class="field" name="hora" value="${agora}" /></label></div>`;
+    h += `<section class="ini-card" id="tr-lancar"><header><h3>${iconSVG("plus")}Lançar atividade</h3></header><p class="ini-mini">Só entra no gasto do dia o que você lançar aqui. Mude o dia e a hora para lançar algo que esqueceu.</p><div class="tf-linha" id="tr-quando"><label class="field-label">Dia<input type="date" class="field" name="dia" value="${hoje}" max="${hoje}" /></label><label class="field-label">Hora<input type="time" class="field" name="hora" value="${agora}" /></label></div>`;
     h += `<h3 class="tf-sub">Bike para o trabalho</h3><div class="al-prontas"><button class="btn btn-outline" data-action="tr-bike" data-trechos="2">+ Ida e volta <small>${String(BIKE_TRECHO_KM * 2).replace(".", ",")} km · ${kcalFmt(kcalBike(2, hoje))}</small></button><button class="btn btn-outline" data-action="tr-bike" data-trechos="1">+ Só um trecho <small>${String(BIKE_TRECHO_KM).replace(".", ",")} km · ${kcalFmt(kb)}</small></button></div>`;
     h += `<h3 class="tf-sub">Academia</h3><div class="tf-linha tr-acad"><label class="field-label">Minutos de treino<input class="field" name="acad-min" id="tr-acad-min" inputmode="numeric" value="60" /></label><button class="btn btn-outline" data-action="tr-academia">+ Academia <small>${kcalFmt(kcalAcademia(60, hoje))} por hora</small></button></div><p class="ini-mini">O treino feito com o cronômetro já conta sozinho. Use este botão quando treinar sem ele.</p>`;
     h += `<h3 class="tf-sub">Futebol society</h3><div class="al-prontas">${FUTEBOL_OPCOES.map((o) => `<button class="btn btn-outline" data-action="tr-futebol" data-id="${o.id}">+ ${o.rotulo} <small>${o.min} min · ${kcalFmt(o.kcal)}</small></button>`).join("")}</div>`;
     h += `<h3 class="tf-sub">Outra atividade</h3><form id="tr-ativ-form" class="tf-form"><input class="field" name="atividade" list="tr-ativ-lista" placeholder="Ex.: caminhada" /><datalist id="tr-ativ-lista">${ATIVIDADES.map((x) => `<option value="${x}"></option>`).join("")}</datalist><div class="tf-linha"><label class="field-label">Minutos<input class="field" name="min" inputmode="numeric" /></label><label class="field-label">kcal<input class="field" name="kcal" inputmode="numeric" /></label></div><button type="submit" class="btn btn-primary">Anotar</button></form></section>`; }
-  h += `</div><div>`;
-  h += pesoHTML();
-  h += aguaHTML();
-  h += alimentacaoHTML();
+  h += ajustesAlimHTML();
   h += `</div></div>`;
   h += graficosHTML();
   // Históricos: no fim da aba, fechados
