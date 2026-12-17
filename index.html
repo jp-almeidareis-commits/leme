@@ -1041,6 +1041,57 @@
   .nt-acoes { display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .nt-acoes .btn { font-size: 12px; padding: 5px 12px; }
   .nt-apagar:hover { color: var(--red) !important; }
+
+  /* 2026.12.17-leme-o: Início com o dia de todas as áreas */
+  .ini.ini-largo { max-width: 1720px; }
+  .ini-hoje { display: none; margin-bottom: 16px; }
+  .hj-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .hj-tile { display: flex; align-items: flex-start; gap: 10px; text-align: left; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 12px 12px 11px; cursor: pointer; min-width: 0; box-shadow: var(--shadow-sm); }
+  .hj-tile:hover { box-shadow: var(--shadow-md); }
+  .hj-tile:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+  .hj-tile .ic { flex: 0 0 auto; width: 28px; height: 28px; padding: 6px; border-radius: 9px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); box-sizing: border-box; }
+  .hj-txt { display: flex; flex-direction: column; min-width: 0; }
+  .hj-txt small { font-size: 11px; color: var(--ink-soft); }
+  .hj-txt b { font-size: 15px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .hj-txt em { font-style: normal; font-size: 11.5px; color: var(--ink-soft); line-height: 1.3; margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .hj-tile.pos b { color: var(--green); }
+  .hj-tile.neg b { color: var(--red); }
+  .hj-tile.warn b { color: var(--brass-text, var(--brass)); }
+  .hj-tile.warn .ic { color: var(--brass); background: color-mix(in srgb, var(--brass) 14%, transparent); }
+  .ini-grid.ini-dia { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ini-grid.ini-dia .ini-fin { grid-column: auto; grid-row: auto; }
+  .ini-dia .ini-list li.hj-agenda-hoje .ini-when { color: var(--accent); font-weight: 700; }
+  .ini-fin-kpis.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 14px 0 8px; }
+  .ini-fin-kpis b.neg { color: #FCA5A5; }
+  .ini-fin-mes { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: 6px; }
+  .ini-fin-mes li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #CBD5E1; }
+  .ini-fin-mes b { color: #fff; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .ini-fin-mes b.neg { color: #FCA5A5; }
+  .ini-dia .ini-fin .ini-fin-valor { font-size: 44px; }
+  @media (max-width: 1500px) {
+    .ini-grid.ini-dia { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ini-grid.ini-dia .ini-br { grid-column: span 2; }
+  }
+  @media (max-width: 1100px) {
+    .ini-hoje { display: block; }
+    .ini-grid.ini-dia { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ini-grid.ini-dia .ini-br { grid-column: auto; }
+  }
+  @media (max-width: 860px) {
+    .ini-grid.ini-dia { grid-template-columns: minmax(0, 1fr); }
+    .hj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .hj-tile { padding: 10px; gap: 8px; border-radius: 14px; }
+    .hj-tile .ic { width: 24px; height: 24px; padding: 5px; }
+    .hj-txt b { font-size: 14px; }
+    .ini-dia .ini-fin .ini-fin-valor { font-size: 38px; }
+  }
+  /* Financeiro: O mês, Relatórios e Reservas */
+  .fin-subnav { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 16px; }
+  .fin-sub-btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink-soft); cursor: pointer; }
+  .fin-sub-btn .ic { width: 15px; height: 15px; }
+  .fin-sub-btn:hover:not(.active) { background: var(--paper-dark); color: var(--ink); }
+  .fin-sub-btn.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+  .fin-sub-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
 </style>
 </head>
 <body>
@@ -1141,9 +1192,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.17-leme-n2";
+const APP_VERSAO = "2026.12.17-leme-o";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.17-leme-o", "Tela inicial com o dia inteiro, não só o dinheiro: o quadro do Financeiro agora mostra o saldo de hoje (o mesmo da aba Financeiro), com as faturas a vencer e quanto sobra depois de pagá-las, e ao lado vêm tarefas, treinos e alimentação, agenda, e-mails, frentes de trabalho, contas a pagar e o briefing. No celular, um resumo de hoje com todas as áreas abre a tela. Relatórios e Reservas passaram para dentro do Financeiro, com botões no alto da tela de dinheiro (O mês, Relatórios, Reservas)."],
   ["2026.12.17-leme-n2", "Aba Treinos e alimentação arrumada para PC e celular: no computador ela usa a largura da tela, com Treinar agora, Peso e Água lado a lado, e Alimentação de hoje ao lado de Lançar atividade, sem buracos entre os quadros. O cadastro de alimentos e o gasto base foram para um quadro de ajustes. Os gráficos ficam em duas fileiras completas (peso, água e proteína; gasto e comido × gasto). No celular tudo vem numa coluna só, na mesma ordem."],
   ["2026.12.17-leme-m", "Aba Treinos e alimentação mais curta: os históricos (treinos anteriores, ficha atual, ver outro dia, pesagens, água e comida dos dias anteriores) ficam no fim da aba, depois dos gráficos, fechados, e o que você abrir fica aberto. As listas de hoje (exercícios, água e refeições) também abrem com um toque."],
   ["2026.12.17-leme-l", "Gráficos na aba Treinos e alimentação: água do dia com a linha da meta, gasto calórico (base, bike, academia e extras), comido × gasto, proteína e peso, nos últimos 7, 14 ou 30 dias. Toque num dia para ver os números dele; hoje aparece mais claro e fica fora das médias. Há também uma tabela com os mesmos números, e um atalho no alto da aba leva até os gráficos."],
@@ -3524,8 +3576,6 @@ const PAINEL_ABAS = [
   { tab: "tarefas", nome: "Tarefas do dia", ic: "checks" },
   { tab: "agenda", nome: "Agenda e e-mails", ic: "calendar" },
   { tab: "planejamento", nome: "Financeiro", ic: "wallet" },
-  { tab: "relatorios", nome: "Relatórios", ic: "bars" },
-  { tab: "reservas", nome: "Reservas", ic: "bank" },
   { tab: "frentes", nome: "Frentes de trabalho", ic: "briefcase" },
   { tab: "treinos", nome: "Treinos e alimentação", ic: "dumbbell" },
   { tab: "notas", nome: "Notas", ic: "note" },
@@ -3559,6 +3609,17 @@ function dataExtenso(iso) {
 }
 
 // Números do mês de HOJE (independente do mês escolhido na aba Financeiro).
+// Saldo de hoje (caixa): tudo que já entrou/saiu até hoje, pela data de caixa (cartão só no vencimento da fatura).
+// É o mesmo número do Financeiro e do Relatório > Calendário no dia de hoje.
+function saldoHojeInfo() {
+  const hojeISO = localTodayISO();
+  const oficialBalance = computeRunningBalance(state.transactions.filter((t) => cashKey(t) >= "2026-08-27"));
+  const ateHoje = oficialBalance.filter((t) => cashKey(t) <= hojeISO);
+  const saldo = (ateHoje.length ? ateHoje[ateHoje.length - 1].balance : 0) + reservaAjusteLivre(null, hojeISO);
+  const faturas = centavos(state.transactions.filter((t) => t.isCartao && t.dueDate && t.dueDate > hojeISO).reduce((x, t) => x + (t.type === "despesa" ? Number(t.value) : -Number(t.value)), 0));
+  return { hoje: hojeISO, saldo, faturas, depois: saldo - faturas };
+}
+
 function inicioDados() {
   const hoje = localTodayISO();
   const key = planKeyForDate(hoje);
@@ -3624,7 +3685,9 @@ function eduHTML(d) {
 }
 
 function sidebarHTML() {
-  const item = (a, extra) => `<button class="side-item ${state.activeTab === a.tab ? "active" : ""}" data-action="set-tab" data-tab="${a.tab}">${iconSVG(a.ic)}<span>${a.nome}</span>${extra || ""}</button>`;
+  const FIN_ABAS = ["planejamento", "relatorios", "reservas"];
+  const ativa = (t) => state.activeTab === t || (t === "planejamento" && FIN_ABAS.includes(state.activeTab));
+  const item = (a, extra) => `<button class="side-item ${ativa(a.tab) ? "active" : ""}" data-action="set-tab" data-tab="${a.tab}">${iconSVG(a.ic)}<span>${a.nome}</span>${extra || ""}</button>`;
   let h = `<aside class="side"><div class="side-brand">${logoFull()}</div><nav class="side-nav">`;
   PAINEL_ABAS.forEach((a) => { h += item(a); });
   h += `</nav><div class="side-foot"><span class="side-chip">Exercício 2026–${anoFinalExercicio()}</span><span id="save-ind">${saveIndicatorHTML()}</span>`;
@@ -3667,58 +3730,96 @@ function cartaoFuturo(titulo, ic, chave, txt) {
   return `<section class="ini-card ${real || demo ? "" : "breve"}"><header><h3>${iconSVG(ic)}${titulo}</h3><span class="ini-tag">${tag}</span></header>${real || demo || `<p class="ini-mini">${txt}</p>`}</section>`;
 }
 
-function buildInicioHTML() {
-  const d = inicioDados();
-  const mc = d.mc;
-  let h = `<div class="ini">`;
-  h += `<header class="ini-head hero"><div><p class="ini-date">${esc(dataExtenso(d.hoje))}</p><h1>${saudacao()}, <em>${esc(nomeUsuario())}</em></h1></div>`;
-  h += `<div class="ini-acoes"><button class="btn btn-primary" data-action="ini-lancar">${iconSVG("plus")}<span>Novo lançamento</span></button><button class="btn btn-outline" data-action="set-tab" data-tab="planejamento">${iconSVG("wallet")}<span>Ver o mês</span></button></div></header>`;
+// Agenda do briefing: "qui 17/12, 19:00" é de hoje quando o dia/mês bate com hoje.
+function agendaEHoje(q) {
+  const t = String(q == null ? "" : q).toLowerCase();
+  if (/\bhoje\b/.test(t)) return true;
+  const m = t.match(/(\d{1,2})\/(\d{1,2})/); if (!m) return false;
+  const h = localTodayISO();
+  return Number(m[1]) === Number(h.slice(8, 10)) && Number(m[2]) === Number(h.slice(5, 7));
+}
 
+// Resumo de hoje: um botão por área, com o número que importa e uma linha de apoio.
+function resumoHojeHTML(d, sh) {
+  const hoje = d.hoje, tile = (tab, ic, rot, val, sub, tom) => `<button class="hj-tile ${tom || ""}" data-action="set-tab" data-tab="${tab}">${iconSVG(ic)}<span class="hj-txt"><small>${rot}</small><b>${val}</b>${sub ? `<em>${sub}</em>` : ""}</span></button>`;
+  let h = `<section class="ini-hoje" aria-label="Resumo de hoje"><div class="hj-grid">`;
   // Financeiro
-  const pct = (v) => mc.totalAtualizadoDespesa > 0 ? Math.min(100, (v / mc.totalAtualizadoDespesa) * 100) : 0;
-  h += `<div class="ini-grid">`;
-  h += `<section class="ini-fin"><header><h3>${iconSVG("wallet")}Financeiro · ${monthLabel(d.key)}</h3><button class="ini-link" data-action="set-tab" data-tab="planejamento">abrir →</button></header>`;
-  h += `<p class="ini-fin-label">Saldo previsto no fim do mês</p><p class="ini-fin-valor ${d.saldoFinal < 0 ? "neg" : ""}">${brl(d.saldoFinal)}</p>`;
-  h += `<p class="ini-fin-sub">Começou o mês com ${brl(d.saldoInicial)} · resultado previsto ${d.liquido >= 0 ? "+" : "−"}${brl(Math.abs(d.liquido))}</p>`;
-  h += `<div class="ini-fin-kpis"><div><small>Entrou</small><b>${brl(mc.totalRealizadoReceita)}</b></div><div><small>Saiu</small><b>${brl(mc.totalRealizadoDespesa)}</b></div><div><small>Ainda a pagar</small><b class="brass">${brl(mc.aPagar)}</b></div></div>`;
-  h += `<div class="ini-prog"><span style="width:${pct(mc.totalRealizadoDespesa)}%"></span></div><p class="ini-fin-sub">${Math.round(pct(mc.totalRealizadoDespesa))}% das saídas previstas do mês já aconteceram</p>`;
-  if (d.meses.length > 1) h += `<p class="ini-fin-label" style="margin-top:14px;">Entradas e saídas por mês <span class="leg"><i class="rec"></i>entradas <i class="desp"></i>saídas</span></p>${barrasMesesHTML(d.meses)}`;
-  h += `</section>`;
-
-  // Contas a pagar
-  h += `<section class="ini-card"><header><h3>${iconSVG("receipt")}Contas a pagar</h3><span class="ini-tag">${brl(mc.aPagar)}</span></header>`;
-  if (!d.contas.length && !mc.parcPend) h += `<p class="ini-mini">Nada pendente em ${monthLabel(d.key)}. 🎉</p>`;
-  else {
-    h += `<ul class="ini-contas">`;
-    d.contas.slice(0, 6).forEach((c) => {
-      const tom = c.st.id === "vencida" ? "neg" : c.st.id === "vencendo" ? "warn" : "";
-      const rot = c.parcial && c.st.id !== "vencida" && c.st.id !== "vencendo" ? "parcial" : c.st.label;
-      h += `<li class="${tom}"><span><b>${esc(c.desc)}</b><small>${esc(rot)}</small></span><span class="v">${brl(c.falta)}</span></li>`;
-    });
-    if (d.contas.length > 6) h += `<li class="mais"><span>e mais ${d.contas.length - 6}</span><span class="v">${brl(d.contas.slice(6).reduce((s, c) => s + c.falta, 0))}</span></li>`;
-    if (mc.parcPend > 0.005) h += `<li><span><b>Parcelas do cartão</b><small>ainda não lançadas</small></span><span class="v">${brl(mc.parcPend)}</span></li>`;
-    h += `</ul>`;
+  h += tile("planejamento", "wallet", "Saldo de hoje", brl(sh.saldo), sh.faturas > 0.005 ? `faturas a vencer ${brl(sh.faturas)}` : "sem faturas a vencer", sh.saldo < 0 ? "neg" : "pos");
+  // Tarefas
+  { const l = tarefasDoDia(hoje), f = l.filter((x) => x.feita).length, pend = l.filter((x) => !x.feita);
+    h += tile("tarefas", "checks", "Tarefas", l.length ? `${f} de ${l.length} feitas` : "nada hoje", !l.length ? "" : pend.length ? `falta: ${esc(String(pend[0].t.titulo).slice(0, 60))}` : "tudo feito", pend.some((x) => x.atrasada) ? "warn" : ""); }
+  // Treinos e alimentação
+  { const reg = registrosTreino().filter((r) => r.dia === hoje), treinou = reg.some((r) => r.tipo === "treino" || (r.c && r.c.cat === "academia"));
+    const b = balancoDia(hoje), am = aguaMeta(), at = aguaTotal(hoje);
+    const val = state.treinoAtivo ? "treinando agora" : treinou ? "treino feito" : reg.length ? "atividade lançada" : "sem treino ainda";
+    const sub = [b.l.length ? `comeu ${kcalFmt(b.comido)}` : "", `água ${litros(at)} de ${litros(am.ml)}`].filter(Boolean).join(" · ");
+    h += tile("treinos", "dumbbell", "Treino e alimentação", val, sub, treinou ? "pos" : ""); }
+  // Agenda e e-mails (do briefing da manhã)
+  if (briefing) {
+    const ag = arrB("agenda"), hj = ag.filter((x) => agendaEHoje(x.quando)), prox = ag.find((x) => !agendaEHoje(x.quando));
+    h += tile("agenda", "calendar", "Agenda", hj.length ? `${hj.length} hoje` : "nada hoje", hj.length ? txtB(String(hj[0].titulo || "").slice(0, 60)) : prox ? `próximo: ${txtB(String(prox.quando || "").slice(0, 20))}` : "semana livre");
+    const em = arrB("emails").length, sem = Number(briefing.conteudo.emails_sem_acao) || 0;
+    h += tile("agenda", "mail", "E-mails", em ? `${em} pedem você` : "nenhum pedindo você", sem ? `${sem} sem ação` : "", em ? "warn" : "");
+  } else {
+    h += tile("agenda", "calendar", "Agenda", "sem resumo", "chega com o briefing da manhã");
+    h += tile("agenda", "mail", "E-mails", "sem resumo", "chega com o briefing da manhã");
   }
-  h += `</section>`;
+  // Frentes
+  { const l = listaFrentes().filter((f) => f.status !== "concluida"), and = l.filter((f) => f.status === "andando").length;
+    const venc = l.filter((f) => prazoInfo(f.prazo, f.status).tom === "neg").length, prox = l.filter((f) => f.prazo && prazoInfo(f.prazo, f.status).tom !== "neg").sort((x, y) => String(x.prazo).localeCompare(String(y.prazo)))[0];
+    h += tile("frentes", "briefcase", "Frentes de trabalho", `${and} andando`, venc ? `${venc} com prazo passado` : prox ? `próximo prazo ${ddmm(prox.prazo)}` : "", venc ? "warn" : ""); }
+  return h + `</div></section>`;
+}
 
-  // Reservas
-  const caix = state.caixinhas || [];
-  h += `<section class="ini-card"><header><h3>${iconSVG("bank")}Reservas</h3><span class="ini-tag">${brl(totalReservado())}</span></header>`;
-  if (!caix.length) h += eduMomento("financeiro", "Nenhuma caixinha criada ainda. Dá pra criar na aba Reservas.", "compacto");
-  else {
-    caix.slice(0, 4).forEach((c) => {
-      const sal = saldoCaixinha(c.id), p = c.meta ? Math.max(0, Math.min(100, (sal / c.meta) * 100)) : null;
-      h += `<div class="ini-caixa"><div><b>${esc(c.nome)}</b><span>${brl(sal)}${c.meta ? ` <small>de ${brl(c.meta)}</small>` : ""}</span></div>${p !== null ? `<div class="ini-prog fino"><span style="width:${p}%"></span></div>` : ""}</div>`;
-    });
-  }
-  h += `</section>`;
+function finCartaoInicioHTML(d, sh) {
+  const mc = d.mc;
+  let h = `<section class="ini-fin"><header><h3>${iconSVG("wallet")}Financeiro · hoje</h3><button class="ini-link" data-action="set-tab" data-tab="planejamento">abrir →</button></header>`;
+  h += `<p class="ini-fin-label">Saldo de hoje (${ddmm(sh.hoje)})</p><p class="ini-fin-valor ${sh.saldo < 0 ? "neg" : ""}">${brl(sh.saldo)}</p>`;
+  h += `<div class="ini-fin-kpis dois"><div><small>Faturas a vencer</small><b class="brass">${brl(sh.faturas)}</b></div><div><small>Depois de pagá-las</small><b class="${sh.depois < 0 ? "neg" : ""}">${brl(sh.depois)}</b></div></div>`;
+  h += `<p class="ini-fin-sub">caixa: cartão só conta no vencimento da fatura</p>`;
+  h += `<ul class="ini-fin-mes"><li><span>Fim de ${monthLabel(d.key)}, previsto</span><b class="${d.saldoFinal < 0 ? "neg" : ""}">${brl(d.saldoFinal)}</b></li><li><span>Ainda a pagar no mês</span><b>${brl(mc.aPagar)}</b></li>`;
+  if ((state.caixinhas || []).length) h += `<li><span>Reservas</span><b>${brl(totalReservado())}</b></li>`;
+  return h + `</ul></section>`;
+}
 
-  h += cartaoFuturo("Agenda da semana", "calendar", "agenda", "Seus compromissos vão aparecer aqui, trazidos do Google Agenda pelo briefing da manhã.");
-  h += cartaoFuturo("E-mails que pedem você", "mail", "emails", "Um resumo do que chegou e precisa de resposta. O painel só mostra; nada sai daqui.");
-  h += cartaoFuturo("Briefing do dia", "news", "briefing", "Diário Oficial de Campos, notícias e certificados, resumidos às 9h30.");
+function contasCartaoInicioHTML(d) {
+  const mc = d.mc;
+  let h = `<section class="ini-card"><header><h3>${iconSVG("receipt")}Contas a pagar</h3><span class="ini-tag">${brl(mc.aPagar)}</span></header>`;
+  if (!d.contas.length && !mc.parcPend) return h + `<p class="ini-mini">Nada pendente em ${monthLabel(d.key)}. 🎉</p></section>`;
+  h += `<ul class="ini-contas">`;
+  d.contas.slice(0, 6).forEach((c) => {
+    const tom = c.st.id === "vencida" ? "neg" : c.st.id === "vencendo" ? "warn" : "";
+    const rot = c.parcial && c.st.id !== "vencida" && c.st.id !== "vencendo" ? "parcial" : c.st.label;
+    h += `<li class="${tom}"><span><b>${esc(c.desc)}</b><small>${esc(rot)}</small></span><span class="v">${brl(c.falta)}</span></li>`;
+  });
+  if (d.contas.length > 6) h += `<li class="mais"><span>e mais ${d.contas.length - 6}</span><span class="v">${brl(d.contas.slice(6).reduce((s, c) => s + c.falta, 0))}</span></li>`;
+  if (mc.parcPend > 0.005) h += `<li><span><b>Parcelas do cartão</b><small>ainda não lançadas</small></span><span class="v">${brl(mc.parcPend)}</span></li>`;
+  return h + `</ul></section>`;
+}
+
+// Cartão do briefing no Início: só o começo de cada lista, com o link para a aba Agenda e e-mails.
+function cartaoBriefingInicio(titulo, ic, chave, txt, lim, cls) {
+  const real = briefingBloco(chave, lim);
+  const demo = !real && painelDemo() ? demoBlocos()[chave] : "";
+  const tag = real ? `<button class="ini-link escuro" data-action="set-tab" data-tab="agenda">${briefingQuando()} →</button>` : `<span class="ini-tag">${demo ? "exemplo" : "em breve"}</span>`;
+  return `<section class="ini-card ${cls || ""} ${real || demo ? "" : "breve"}"><header><h3>${iconSVG(ic)}${titulo}</h3>${tag}</header>${real || demo || `<p class="ini-mini">${txt}</p>`}</section>`;
+}
+
+function buildInicioHTML() {
+  const d = inicioDados(), sh = saldoHojeInfo();
+  let h = `<div class="ini ini-largo">`;
+  h += `<header class="ini-head hero"><div><p class="ini-date">${esc(dataExtenso(d.hoje))}</p><h1>${saudacao()}, <em>${esc(nomeUsuario())}</em></h1></div>`;
+  h += `<div class="ini-acoes"><button class="btn btn-primary" data-action="ini-lancar">${iconSVG("plus")}<span>Novo lançamento</span></button><button class="btn btn-outline" data-action="set-tab" data-tab="treinos">${iconSVG("dumbbell")}<span>Treino e comida</span></button></div></header>`;
+  h += resumoHojeHTML(d, sh);
+  h += `<div class="ini-grid ini-dia">`;
+  h += finCartaoInicioHTML(d, sh);
   h += tarefasCartaoHTML();
   h += treinosCartaoInicioHTML();
+  h += cartaoBriefingInicio("Agenda", "calendar", "agenda", "Seus compromissos vão aparecer aqui, trazidos do Google Agenda pelo briefing da manhã.", 5);
+  h += cartaoBriefingInicio("E-mails que pedem você", "mail", "emails", "Um resumo do que chegou e precisa de resposta. O painel só mostra; nada sai daqui.", 5);
   h += frentesCartaoInicioHTML();
+  h += contasCartaoInicioHTML(d);
+  h += cartaoBriefingInicio("Briefing do dia", "news", "briefing", "Diário Oficial de Campos, notícias e certificados, resumidos às 9h30.", 3, "ini-br");
   h += `</div>`;
   if (painelDemo()) h += `<p class="ini-nota">Prévia com dados de exemplo. Nenhum número aqui é seu.</p>`;
   return h + `</div>`;
@@ -4057,25 +4158,26 @@ function briefingQuando() {
   const hora = briefing.gerado_em ? new Date(briefing.gerado_em).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }) : "";
   return briefing.dia === localTodayISO() ? `hoje${hora ? " " + hora : ""}` : `de ${ddmm(briefing.dia)}`;
 }
-function briefingBloco(chave) {
+function briefingBloco(chave, lim) {
+  const L = (n) => Math.min(n, lim || n);
   if (!briefing) return "";
   if (chave === "agenda") {
     const l = arrB("agenda"); if (!l.length) return `<p class="ini-mini">Nada na agenda nos próximos dias.</p>`;
-    return `<ul class="ini-list">${l.slice(0, 40).map((x) => `<li><span class="ini-when">${txtB(x.quando)}</span><span>${txtB(x.titulo)}${x.onde ? ` <small>${txtB(x.onde)}</small>` : ""}</span></li>`).join("")}</ul>`;
+    return `<ul class="ini-list">${l.slice(0, L(40)).map((x) => `<li class="${agendaEHoje(x.quando) ? "hj-agenda-hoje" : ""}"><span class="ini-when">${txtB(x.quando)}</span><span>${txtB(x.titulo)}${x.onde ? ` <small>${txtB(x.onde)}</small>` : ""}</span></li>`).join("")}</ul>`;
   }
   if (chave === "emails") {
     const l = arrB("emails"), sem = Number(briefing.conteudo.emails_sem_acao) || 0;
     if (!l.length && !sem) return `<p class="ini-mini">Nenhum e-mail pedindo você.</p>`;
-    return `<ul class="ini-list">${l.slice(0, 40).map((x) => `<li><span class="ini-dot"></span><span><b>${txtB(x.de)}</b> ${txtB(x.assunto)}${x.acao ? ` <small>${txtB(x.acao)}</small>` : ""}</span></li>`).join("")}${sem ? `<li><span class="ini-dot muted"></span><span>${sem} sem ação</span></li>` : ""}</ul>`;
+    return `<ul class="ini-list">${l.slice(0, L(40)).map((x) => `<li><span class="ini-dot"></span><span><b>${txtB(x.de)}</b> ${txtB(x.assunto)}${x.acao ? ` <small>${txtB(x.acao)}</small>` : ""}</span></li>`).join("")}${l.length > L(40) ? `<li><span class="ini-dot muted"></span><span>e mais ${l.length - L(40)}</span></li>` : ""}${sem ? `<li><span class="ini-dot muted"></span><span>${sem} sem ação</span></li>` : ""}</ul>`;
   }
   if (chave === "briefing") {
     let h = "";
     const nt = (x) => linkB(x.titulo, x.url);
-    arrB("diario_oficial").slice(0, 30).forEach((x) => { h += `<p class="ini-mini"><b>Diário Oficial</b> · ${nt(x)}${x.resumo ? `: ${txtL(x.resumo)}` : ""}</p>`; });
-    const nots = arrB("noticias").slice(0, 30);
+    arrB("diario_oficial").slice(0, L(30)).forEach((x) => { h += `<p class="ini-mini"><b>Diário Oficial</b> · ${nt(x)}${x.resumo ? `: ${txtL(x.resumo)}` : ""}</p>`; });
+    const nots = arrB("noticias").slice(0, L(30));
     if (nots.length) h += `<ul class="br-noticias">${nots.map((x) => `<li><span class="br-fonte">${txtB(x.fonte || "Notícia")}</span><span class="br-tit">${nt(x)}</span>${x.resumo ? `<small>${txtL(x.resumo)}</small>` : ""}</li>`).join("")}</ul>`;
-    arrB("certificados").slice(0, 30).forEach((x) => { h += `<p class="ini-mini"><b>Certificado</b> · ${txtB(x.nome)}${x.vence ? ` vence ${ddmm(String(x.vence).slice(0, 10))}` : ""}</p>`; });
-    arrB("contas").slice(0, 30).forEach((x) => { h += `<p class="ini-mini"><b>Conta no e-mail</b> · ${txtB(x.descricao)}${x.valor ? ` · ${brl(Number(x.valor))}` : ""}${x.vence ? ` · vence ${ddmm(String(x.vence).slice(0, 10))}` : ""}</p>`; });
+    arrB("certificados").slice(0, L(30)).forEach((x) => { h += `<p class="ini-mini"><b>Certificado</b> · ${txtB(x.nome)}${x.vence ? ` vence ${ddmm(String(x.vence).slice(0, 10))}` : ""}</p>`; });
+    arrB("contas").slice(0, L(30)).forEach((x) => { h += `<p class="ini-mini"><b>Conta no e-mail</b> · ${txtB(x.descricao)}${x.valor ? ` · ${brl(Number(x.valor))}` : ""}${x.vence ? ` · vence ${ddmm(String(x.vence).slice(0, 10))}` : ""}</p>`; });
     return h || `<p class="ini-mini">Nada de novo no Diário Oficial nem nas notícias que você acompanha.</p>`;
   }
   return "";
@@ -4964,7 +5066,8 @@ function finHeaderHTML() {
     reservas: { olho: "dinheiro guardado", titulo: "Reservas", sub: "Suas caixinhas e quanto falta para cada meta." },
   }[tab];
   if (!info) return "";
-  return `<header class="ini-head fin-head"><div><p class="ini-date">${esc(info.olho)}</p><h1>${esc(info.titulo)}</h1><p class="fin-sub">${esc(info.sub)}</p></div></header>`;
+  const sub = [["planejamento", "O mês", "wallet"], ["relatorios", "Relatórios", "bars"], ["reservas", "Reservas", "bank"]].map(([t, nome, ic]) => `<button class="fin-sub-btn ${tab === t ? "active" : ""}" data-action="set-tab" data-tab="${t}" ${tab === t ? 'aria-current="page"' : ""}>${iconSVG(ic)}<span>${nome}</span></button>`).join("");
+  return `<header class="ini-head fin-head"><div><p class="ini-date">${esc(info.olho)}</p><h1>${esc(info.titulo)}</h1><p class="fin-sub">${esc(info.sub)}</p></div></header><nav class="fin-subnav" aria-label="Partes do Financeiro">${sub}</nav>`;
 }
 
 // ===== Versão nova: o Leme confere sozinho se o site já tem versão mais nova =====
@@ -5124,10 +5227,7 @@ function render() {
   // Saldo de hoje (caixa): tudo que já entrou/saiu até hoje, pela data de caixa (cartão só no vencimento da fatura).
   // Aparece sempre, em qualquer mês/ano selecionado — é o mesmo número do Relatório > Calendário no dia de hoje.
   {
-    const hojeISO = localTodayISO();
-    const ateHoje = oficialBalance.filter((t) => cashKey(t) <= hojeISO);
-    const saldoHoje = (ateHoje.length ? ateHoje[ateHoje.length - 1].balance : 0) + reservaAjusteLivre(null, hojeISO);
-    const faturasAVencer = centavos(state.transactions.filter((t) => t.isCartao && t.dueDate && t.dueDate > hojeISO).reduce((x, t) => x + (t.type === "despesa" ? Number(t.value) : -Number(t.value)), 0));
+    const sh = saldoHojeInfo(), hojeISO = sh.hoje, saldoHoje = sh.saldo, faturasAVencer = sh.faturas;
     html += `<div class="card card-hoje ${saldoHoje >= 0 ? "pos" : "neg"}" style="margin-bottom:12px;" title="caixa: cartão só conta no vencimento da fatura"><p class="label">💵 Saldo de hoje (${ddmm(hojeISO)})</p><p class="value bold" style="color:${saldoHoje >= 0 ? C.green : C.red}">${brl(saldoHoje)}</p><p class="ch-sub"><span>💳 Faturas a vencer <b class="red">${brl(faturasAVencer)}</b></span><span>Depois de pagá-las <b style="color:${saldoHoje - faturasAVencer >= 0 ? C.green : C.red}">${brl(saldoHoje - faturasAVencer)}</b></span></p><p class="ch-nota">caixa: cartão só conta no vencimento da fatura</p></div>`;
   }
   // Resumo + carimbo
