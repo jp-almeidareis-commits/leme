@@ -627,6 +627,8 @@
   .tr-serie label small { font-size: 11px; color: var(--ink-soft); }
   .tr-serie .field { padding: 8px; font-size: 16px; text-align: center; min-width: 0; }
   .tr-serie .tf-check { width: 38px; height: 38px; font-size: 18px; border-radius: 10px; }
+  .tr-serie.tempo { grid-template-columns: 24px minmax(0, 1fr) 40px; }
+  .tr-serie.tempo label .field { max-width: 120px; }
   .tr-serie.feita { opacity: .6; }
   .tr-serie.feita .tf-check { background: var(--accent); border-color: var(--accent); }
   .tr-serie.aqui { background: var(--paper-dark); outline: 2px solid var(--accent); }
@@ -1092,7 +1094,7 @@
   .fin-sub-btn:hover:not(.active) { background: var(--paper-dark); color: var(--ink); }
   .fin-sub-btn.active { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
   .fin-sub-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
-  /* 2026.12.18-leme-p: arte do cabeçalho cobre a largura toda no PC (ondas de ponta a ponta, leme à direita) */
+  /* 2026.12.18-leme-q: arte do cabeçalho cobre a largura toda no PC (ondas de ponta a ponta, leme à direita) */
   @media (min-width: 761px) {
     .ini-head.hero { min-height: 190px; background-size: auto, cover !important; background-position: 0 0, right bottom !important; }
   }
@@ -1196,10 +1198,11 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.18-leme-p";
+const APP_VERSAO = "2026.12.18-leme-q";
 
 const REGISTRO_MUDANCAS = [
-  ["2026.12.18-leme-p", "Cabeçalho da tela inicial arrumado no PC: a arte das ondas e do leme agora cobre o cabeçalho de ponta a ponta, sem o recorte solto à direita, em qualquer largura de tela. No celular continua igual."],
+  ["2026.12.18-leme-q", "Cabeçalho da tela inicial arrumado no PC: a arte das ondas e do leme agora cobre o cabeçalho de ponta a ponta, sem o recorte solto à direita, em qualquer largura de tela. No celular continua igual."],
+  ["2026.12.18-leme-p", "Prancha e outros exercícios de tempo no treino: em vez de carga e repetições, cada série pede só os segundos. A última vez, o Feito hoje e os históricos mostram o tempo (ex.: 3×45s). Os treinos já gravados continuam valendo."],
   ["2026.12.17-leme-o", "Tela inicial com o dia inteiro, não só o dinheiro: o quadro do Financeiro agora mostra o saldo de hoje (o mesmo da aba Financeiro), com as faturas a vencer e quanto sobra depois de pagá-las, e ao lado vêm tarefas, treinos e alimentação, agenda, e-mails, frentes de trabalho, contas a pagar e o briefing. No celular, um resumo de hoje com todas as áreas abre a tela. Relatórios e Reservas passaram para dentro do Financeiro, com botões no alto da tela de dinheiro (O mês, Relatórios, Reservas)."],
   ["2026.12.17-leme-n2", "Aba Treinos e alimentação arrumada para PC e celular: no computador ela usa a largura da tela, com Treinar agora, Peso e Água lado a lado, e Alimentação de hoje ao lado de Lançar atividade, sem buracos entre os quadros. O cadastro de alimentos e o gasto base foram para um quadro de ajustes. Os gráficos ficam em duas fileiras completas (peso, água e proteína; gasto e comido × gasto). No celular tudo vem numa coluna só, na mesma ordem."],
   ["2026.12.17-leme-m", "Aba Treinos e alimentação mais curta: os históricos (treinos anteriores, ficha atual, ver outro dia, pesagens, água e comida dos dias anteriores) ficam no fim da aba, depois dos gráficos, fechados, e o que você abrir fica aberto. As listas de hoje (exercícios, água e refeições) também abrem com um toque."],
@@ -4281,7 +4284,8 @@ function frentesCartaoInicioHTML() {
 // 1) painel_treinos (o Claude grava; o app só lê): a ficha, e treinos/refeições que você contou no chat.
 //    tipo "ficha": { nome, inicio, troca_em, divisoes: [{ nome, foco, exercicios: [{ nome, series, reps, obs }] }], obs }
 // 2) seus dados do app (app_state), que você mesmo registra aqui:
-//    state.sessoesTreino = [{ id, tipo: "musculacao", dia, inicio, fim, duracao_min, divisao, foco, exercicios: [{ nome, series: [{ carga, reps, feita }] }] }
+//    state.sessoesTreino = [{ id, tipo: "musculacao", dia, inicio, fim, duracao_min, divisao, foco, exercicios: [{ nome, tempo?, series: [{ carga, reps, feita } | { seg, feita }] }] }
+//                           (tempo: true = exercício só de tempo, como a prancha; a série guarda os segundos em seg)
 //                           | { id, tipo: "atividade", cat: "bike"|"academia"|"extra", dia, hora, atividade, duracao_min, kcal, obs }]
 //    state.treinoAtivo = sessão em andamento (com descansoSeg e descansoAte)
 //    state.alimentacao = { gastoBase (sem exercício), gastoDiario (antigo, já com bike e academia), refeicoes: [{ id, dia, hora, nome, kcal, prot }], prontas: [{ id, nome, kcal, prot }], alimentos: [{ id, nome, kcal, prot, porcao }] }
@@ -4311,13 +4315,18 @@ function trocaInfo(f) {
 }
 // Treinos e atividades das duas fontes, no mesmo formato
 function sessoesApp() { return Array.isArray(state.sessoesTreino) ? state.sessoesTreino : []; }
+// Exercícios só de tempo (prancha e isométricos): a série guarda os segundos, sem carga nem repetições.
+// Vale pelo nome ou pela ficha com as repetições em segundos (ex.: "30–45s").
+const EX_TEMPO_NOME = /prancha|isom[eé]tric|plank|wall ?sit|cadeirinha|hollow|canoa/i;
+function exTempo(e, repsFicha) { return !!(e && (e.tempo || EX_TEMPO_NOME.test(String(e.nome || "")))) || /\d\s*(s|seg|segundos?)\s*$/i.test(String(repsFicha || "")); }
+function segSerie(s) { const v = String((s && (s.seg || s.reps)) || "").replace(/[^\d]/g, ""); return v; }
 function registrosTreino() {
   const l = [];
   (treinos || []).filter((r) => r.tipo === "treino").forEach((r) => l.push({ dia: r.dia, tipo: "treino", c: r.conteudo, origem: "chat" }));
   sessoesApp().forEach((s) => {
     if (s.tipo === "atividade") l.push({ dia: s.dia, tipo: "atividade", c: s, origem: "app", id: s.id });
     else l.push({ dia: s.dia, tipo: "treino", origem: "app", id: s.id, c: { divisao: s.divisao, foco: s.foco, duracao_min: s.duracao_min,
-      exercicios: (s.exercicios || []).map((e) => { const f = (e.series || []).filter((x) => x.feita); const ult = f[f.length - 1] || {}; return { nome: e.nome, series: f.length, reps: ult.reps, carga: ult.carga ? ult.carga + " kg" : "" }; }) } });
+      exercicios: (s.exercicios || []).map((e) => { const f = (e.series || []).filter((x) => x.feita); const ult = f[f.length - 1] || {}; if (exTempo(e)) { const sg = segSerie(ult); return { nome: e.nome, series: f.length, reps: sg ? sg + "s" : "", carga: "" }; } return { nome: e.nome, series: f.length, reps: ult.reps, carga: ult.carga ? ult.carga + " kg" : "" }; }) } });
   });
   return l.sort((a, b) => b.dia.localeCompare(a.dia));
 }
@@ -4329,8 +4338,8 @@ function ultimaSerie(nome) {
   const k = String(nome).trim().toLowerCase();
   for (const s of [...sessoesApp()].filter((x) => x.tipo !== "atividade").sort((a, b) => String(b.inicio).localeCompare(String(a.inicio)))) {
     const e = (s.exercicios || []).find((x) => String(x.nome).trim().toLowerCase() === k);
-    const f = e && (e.series || []).filter((x) => x.feita && (x.carga || x.reps));
-    if (f && f.length) return { ...f[f.length - 1], dia: s.dia };
+    const f = e && (e.series || []).filter((x) => x.feita && (x.carga || x.reps || x.seg));
+    if (f && f.length) return { ...f[f.length - 1], tempo: exTempo(e), dia: s.dia };
   }
   return null;
 }
@@ -4343,8 +4352,13 @@ function comecarTreino(div) {
   const f = fichaAtual(), dv = f && Array.isArray(f.conteudo.divisoes) ? f.conteudo.divisoes.find((x) => x.nome === div) : null;
   const exercicios = dv ? (dv.exercicios || []).map((e) => {
     const ult = ultimaSerie(e.nome), n = Math.max(1, Math.min(10, parseInt(e.series, 10) || 3));
+    const meta = e.reps ? `${e.series || ""}×${e.reps}` : "";
+    if (exTempo(e, e.reps)) {
+      const nums = String(e.reps || "").match(/\d+/g), segFicha = nums ? nums[nums.length - 1] : "", segUlt = ult ? segSerie(ult) : "";
+      return { nome: String(e.nome || "Exercício"), tempo: true, meta, series: Array.from({ length: n }, () => ({ seg: segUlt || segFicha, feita: false })) };
+    }
     const repsFicha = /^\d+$/.test(String(e.reps || "")) ? String(e.reps) : "";
-    return { nome: String(e.nome || "Exercício"), meta: e.reps ? `${e.series || ""}×${e.reps}` : "", series: Array.from({ length: n }, () => ({ carga: ult && ult.carga ? String(ult.carga) : "", reps: repsFicha, feita: false })) };
+    return { nome: String(e.nome || "Exercício"), meta, series: Array.from({ length: n }, () => ({ carga: ult && ult.carga ? String(ult.carga) : "", reps: repsFicha, feita: false })) };
   }) : [];
   state.treinoAtivo = { id: uid(), tipo: "musculacao", dia: localTodayISO(), inicio: new Date().toISOString(), divisao: dv ? dv.nome : "Treino livre", foco: dv ? String(dv.foco || "") : "", descansoSeg: 90, descansoAte: null, exercicios };
   persist(); render(); manterTelaLigada();
@@ -4366,7 +4380,7 @@ function encerrarTreino() {
   if (!confirm(feitas ? `Encerrar o treino com ${feitas} série${feitas > 1 ? "s" : ""} feita${feitas > 1 ? "s" : ""}?` : "Nenhuma série marcada. Encerrar mesmo assim?")) return;
   const fim = new Date();
   const sessao = { id: t.id, tipo: "musculacao", dia: t.dia, inicio: t.inicio, fim: fim.toISOString(), duracao_min: Math.max(1, Math.round((fim - new Date(t.inicio)) / 60000)), divisao: t.divisao, foco: t.foco,
-    exercicios: t.exercicios.map((e) => ({ nome: e.nome, series: e.series.filter((s) => s.feita).map((s) => ({ carga: s.carga, reps: s.reps, feita: true })) })).filter((e) => e.series.length) };
+    exercicios: t.exercicios.map((e) => exTempo(e) ? { nome: e.nome, tempo: true, series: e.series.filter((s) => s.feita).map((s) => ({ seg: segSerie(s), feita: true })) } : { nome: e.nome, series: e.series.filter((s) => s.feita).map((s) => ({ carga: s.carga, reps: s.reps, feita: true })) }).filter((e) => e.series.length) };
   state.sessoesTreino = [...sessoesApp(), sessao];
   state.treinoAtivo = null;
   persist(); render(); soltarTela();
@@ -4408,10 +4422,12 @@ function treinoAtivoHTML() {
   t.exercicios.forEach((e, i) => {
     const ult = ultimaSerie(e.nome);
     h += `<section class="ini-card tr-ex ${atual && atual[0] === i ? "atual" : ""}"><header><h3>${txtT(e.nome, 60)}${e.meta ? ` <small>${txtT(e.meta, 20)}</small>` : ""}</h3><button class="del-btn" data-action="tr-ex-remover" data-i="${i}" title="Tirar exercício">${iconSVG("trash")}</button></header>`;
-    if (ult) h += `<p class="ini-mini">Última vez (${ddmm(ult.dia)}): ${txtT(ult.carga || "–", 8)} kg × ${txtT(ult.reps || "–", 6)}</p>`;
+    const tempo = exTempo(e);
+    if (ult) h += tempo ? `<p class="ini-mini">Última vez (${ddmm(ult.dia)}): ${segSerie(ult) ? txtT(segSerie(ult), 6) + " segundos" : "–"}</p>` : `<p class="ini-mini">Última vez (${ddmm(ult.dia)}): ${txtT(ult.carga || "–", 8)} kg × ${txtT(ult.reps || "–", 6)}</p>`;
     h += `<div class="tr-series">`;
     e.series.forEach((s, j) => {
       const aqui = atual && atual[0] === i && atual[1] === j;
+      if (tempo) { h += `<div class="tr-serie tempo ${s.feita ? "feita" : ""} ${aqui ? "aqui" : ""}"><span class="tr-n">${j + 1}</span><label><input class="field" inputmode="numeric" data-tr="seg" data-i="${i}" data-j="${j}" value="${esc(segSerie(s))}" placeholder="seg" aria-label="Tempo da série ${j + 1}, em segundos" /><small>segundos</small></label><button class="tf-check" data-action="tr-serie" data-i="${i}" data-j="${j}" aria-pressed="${!!s.feita}" aria-label="${s.feita ? "Desmarcar" : "Marcar"} série ${j + 1}">${s.feita ? "✓" : ""}</button></div>`; return; }
       h += `<div class="tr-serie ${s.feita ? "feita" : ""} ${aqui ? "aqui" : ""}"><span class="tr-n">${j + 1}</span><label><input class="field" inputmode="decimal" data-tr="carga" data-i="${i}" data-j="${j}" value="${esc(String(s.carga || ""))}" placeholder="kg" aria-label="Carga da série ${j + 1}" /><small>kg</small></label><label><input class="field" inputmode="numeric" data-tr="reps" data-i="${i}" data-j="${j}" value="${esc(String(s.reps || ""))}" placeholder="reps" aria-label="Repetições da série ${j + 1}" /><small>reps</small></label><button class="tf-check" data-action="tr-serie" data-i="${i}" data-j="${j}" aria-pressed="${!!s.feita}" aria-label="${s.feita ? "Desmarcar" : "Marcar"} série ${j + 1}">${s.feita ? "✓" : ""}</button></div>`;
     });
     h += `</div><button class="ini-link escuro" data-action="tr-serie-mais" data-i="${i}">+ série</button></section>`;
@@ -4970,7 +4986,7 @@ function ligarTreinos() {
   grLigarHover();
   hsLigar();
   const ex = document.getElementById("tr-ex-form");
-  if (ex) ex.addEventListener("submit", (e) => { e.preventDefault(); const n = document.getElementById("tr-ex-nome").value.trim(); if (!n || !state.treinoAtivo) return; const ult = ultimaSerie(n); state.treinoAtivo.exercicios.push({ nome: n, meta: "", series: Array.from({ length: 3 }, () => ({ carga: ult && ult.carga ? String(ult.carga) : "", reps: "", feita: false })) }); persist(); render(); });
+  if (ex) ex.addEventListener("submit", (e) => { e.preventDefault(); const n = document.getElementById("tr-ex-nome").value.trim(); if (!n || !state.treinoAtivo) return; const ult = ultimaSerie(n), tp = exTempo({ nome: n }) || !!(ult && ult.tempo); state.treinoAtivo.exercicios.push(tp ? { nome: n, tempo: true, meta: "", series: Array.from({ length: 3 }, () => ({ seg: ult ? segSerie(ult) : "", feita: false })) } : { nome: n, meta: "", series: Array.from({ length: 3 }, () => ({ carga: ult && ult.carga ? String(ult.carga) : "", reps: "", feita: false })) }); persist(); render(); });
   document.querySelectorAll("input[data-tr]").forEach((inp) => {
     inp.addEventListener("input", () => { const t = state.treinoAtivo; const s = t && t.exercicios[inp.dataset.i] && t.exercicios[inp.dataset.i].series[inp.dataset.j]; if (s) s[inp.dataset.tr] = inp.value.trim(); });
     inp.addEventListener("change", () => persist());
@@ -4993,7 +5009,7 @@ function acaoTreino(action, el) {
   const t = state.treinoAtivo;
   if (action === "tr-comecar") comecarTreino(el.dataset.div);
   else if (action === "tr-serie") marcarSerie(Number(el.dataset.i), Number(el.dataset.j));
-  else if (action === "tr-serie-mais" && t) { const e = t.exercicios[el.dataset.i]; if (e) { const u = e.series[e.series.length - 1] || {}; e.series.push({ carga: u.carga || "", reps: u.reps || "", feita: false }); persist(); render(); } }
+  else if (action === "tr-serie-mais" && t) { const e = t.exercicios[el.dataset.i]; if (e) { const u = e.series[e.series.length - 1] || {}; e.series.push(exTempo(e) ? { seg: segSerie(u), feita: false } : { carga: u.carga || "", reps: u.reps || "", feita: false }); persist(); render(); } }
   else if (action === "tr-ex-remover" && t) { const e = t.exercicios[el.dataset.i]; if (e && confirm(`Tirar ${e.nome} do treino de hoje?`)) { t.exercicios.splice(Number(el.dataset.i), 1); persist(); render(); } }
   else if (action === "tr-desc-mais" && t && t.descansoAte) { t.descansoAte = new Date(new Date(t.descansoAte).getTime() + 15000).toISOString(); persist(); render(); }
   else if (action === "tr-desc-pular" && t) { t.descansoAte = null; persist(); render(); }
