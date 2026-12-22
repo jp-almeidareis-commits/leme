@@ -1014,6 +1014,22 @@
   }
   @media (max-width: 760px) and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ini-head.hero { background: linear-gradient(180deg, #04283A 0%, #04283A 42%, rgba(4,40,58,.6) 70%, rgba(4,40,58,0) 100%), url("img/fundo-escuro-900.webp") right bottom / auto 100% no-repeat, #04283A; } }
   @media (prefers-reduced-motion: reduce) { .edu-btn:hover .edu-pose { animation: none; } }
+  /* Perguntas do Edu (leme-r) */
+  .edu-perg .edu-perg-q { font: 700 15px/1.3 var(--font); color: var(--ink); margin: 4px 0 2px; }
+  .edu-perg-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .edu-pb { font-size: 12.5px !important; padding: 6px 10px !important; min-height: 0 !important; display: inline-flex; align-items: baseline; gap: 5px; }
+  .edu-pb small { font-size: 11px; opacity: .8; }
+  .edu-perg-rodape { display: flex; justify-content: space-between; gap: 8px; border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 6px; }
+  .edu-link { background: none; border: 0; padding: 0; font: 600 12px var(--font); color: var(--ink-soft); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-align: left; }
+  .edu-link:hover { color: var(--ink); }
+  .edu-gasto, .edu-ajustes { display: grid; gap: 6px; margin-top: 6px; }
+  .edu-ajustes { border-top: 1px dashed var(--line); padding-top: 8px; }
+  .edu-aj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .edu-gasto .field, .edu-ajustes .field { font-size: 13px; padding: 6px 8px; }
+  .edu-gasto .field-label, .edu-ajustes .field-label { font-size: 11.5px; }
+  .edu .edu-perg { max-height: calc(100vh - 150px); overflow-y: auto; }
+  .edu.mini { align-items: flex-start; }
+  @media (max-width: 760px) { .edu .edu-perg { max-height: calc(100vh - 120px); } }
   /* Guia do kit: dourado sobre creme não é para texto. No cabeçalho claro, data e nome em marinho e verde-mar. */
   .ini-head.hero .ini-date { color: #35505E; }
   .ini-head.hero h1 em { color: #0F7B6C; }
@@ -1198,9 +1214,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.18-leme-q";
+const APP_VERSAO = "2026.12.22-leme-r";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.22-leme-r", "O Edu Cação agora puxa a conversa com o Leme aberto: se passar umas 2 horas sem água anotada, pergunta se você bebeu água (botões de 300, 500 e 700 ml); no horário do café, do almoço e do jantar, se nada foi anotado, pergunta se você já comeu e mostra a marmita e as refeições de sempre para anotar com um toque; e à noite, se não houver gasto lançado no dia, pergunta se você pagou alguma coisa e abre um lançamento curto. Uma pergunta por vez, com Agora não, e nada no horário de dormir. Os horários se ajustam no próprio balão (Ajustar horários) e valem em todos os aparelhos."],
   ["2026.12.18-leme-q", "Cabeçalho da tela inicial arrumado no PC: a arte das ondas e do leme agora cobre o cabeçalho de ponta a ponta, sem o recorte solto à direita, em qualquer largura de tela. No celular continua igual."],
   ["2026.12.18-leme-p", "Prancha e outros exercícios de tempo no treino: em vez de carga e repetições, cada série pede só os segundos. A última vez, o Feito hoje e os históricos mostram o tempo (ex.: 3×45s). Os treinos já gravados continuam valendo."],
   ["2026.12.17-leme-o", "Tela inicial com o dia inteiro, não só o dinheiro: o quadro do Financeiro agora mostra o saldo de hoje (o mesmo da aba Financeiro), com as faturas a vencer e quanto sobra depois de pagá-las, e ao lado vêm tarefas, treinos e alimentação, agenda, e-mails, frentes de trabalho, contas a pagar e o briefing. No celular, um resumo de hoje com todas as áreas abre a tela. Relatórios e Reservas passaram para dentro do Financeiro, com botões no alto da tela de dinheiro (O mês, Relatórios, Reservas)."],
@@ -1497,6 +1514,7 @@ let state = {
   alimentacao: null,
   pesagens: [],
   agua: null,
+  eduPerguntas: null,
   area: "projecoes",
   showCfg: false,
   reportTab: "geral",
@@ -1694,6 +1712,7 @@ function montarPayload() {
     alimentacao: state.alimentacao || null,
     pesagens: state.pesagens || [],
     agua: state.agua || null,
+    eduPerguntas: state.eduPerguntas || null,
   };
 }
 
@@ -1720,6 +1739,7 @@ function aplicarDados(parsed, usarAtual) {
   state.alimentacao = parsed.alimentacao && typeof parsed.alimentacao === "object" ? parsed.alimentacao : (usarAtual ? state.alimentacao : null);
   state.pesagens = arr("pesagens", []);
   state.agua = parsed.agua && typeof parsed.agua === "object" && !Array.isArray(parsed.agua) ? parsed.agua : (usarAtual ? state.agua : null);
+  state.eduPerguntas = parsed.eduPerguntas && typeof parsed.eduPerguntas === "object" && !Array.isArray(parsed.eduPerguntas) ? parsed.eduPerguntas : (usarAtual ? state.eduPerguntas : null);
   state.bichos = arr("bichos", []); state.grupos = arr("grupos", []); state.parcelados = arr("parcelados", []);
   state.ultimoBackup = typeof parsed.ultimoBackup === "string" ? parsed.ultimoBackup : (usarAtual ? state.ultimoBackup : null);
 }
@@ -1944,6 +1964,7 @@ function exportBackup() {
     alimentacao: state.alimentacao || null,
     pesagens: state.pesagens || [],
     agua: state.agua || null,
+    eduPerguntas: state.eduPerguntas || null,
     exportedAt: new Date().toISOString(),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -3677,20 +3698,201 @@ function eduDicas(d) {
 function eduMinimizado() { try { return localStorage.getItem("lc-edu-min") === "1"; } catch (e) { return false; } }
 function eduMini(sim) { try { localStorage.setItem("lc-edu-min", sim ? "1" : "0"); if (sim) localStorage.setItem("lc-edu-visto", localTodayISO()); } catch (e) {} eduAberto = sim ? false : null; if (!sim) eduAberto = false; render(); }
 function eduHTML(d) {
-  if (eduMinimizado()) return `<div class="edu mini"><button class="edu-btn" data-action="edu-max" aria-label="Mostrar o Edu Cação" title="Mostrar o Edu Cação">${eduImg("acenando", 100, "edu-flut")}</button></div>`;
+  let perg = null; try { perg = eduPergunta(); } catch (e) { perg = null; }
+  eduPergUltima = perg ? perg.chave : "";
+  if (!perg) eduGastoAberto = false;
+  if (eduAberto === true) perg = null; // você abriu as dicas: a pergunta espera
+  if (eduMinimizado()) return `<div class="edu mini ${perg ? "aberto" : ""}">${perg ? eduPergHTML(perg) : ""}<button class="edu-btn" data-action="edu-max" aria-label="Mostrar o Edu Cação" title="Mostrar o Edu Cação">${eduImg("acenando", 100, "edu-flut")}</button></div>`;
   let aberto = eduAberto;
   if (aberto === null) { try { aberto = localStorage.getItem("lc-edu-visto") !== localTodayISO(); } catch (e) { aberto = false; } }
+  if (perg) aberto = false;
   const dicas = eduDicas(d);
   let h = `<div class="edu ${aberto ? "aberto" : ""}">`;
   if (aberto) {
     h += `<div class="edu-balao" role="dialog" aria-label="Dicas do Edu Cação"><div class="edu-topo"><b>Edu Cação</b><span><button class="edu-x edu-x-min" data-action="edu-min" aria-label="Minimizar o Edu Cação" title="Minimizar">–</button><button class="edu-x" data-action="edu-fechar" aria-label="Fechar">×</button></span></div>`;
     dicas.forEach((t) => { h += `<p>${t}</p>`; });
-    h += briefing ? `<p class="edu-nota">Com o briefing ${briefingQuando()} e os números do app.</p></div>` : `<p class="edu-nota">Quando o briefing da manhã estiver ligado, eu trago os comentários dele também.</p></div>`;
-  }
+    h += briefing ? `<p class="edu-nota">Com o briefing ${briefingQuando()} e os números do app.</p>` : `<p class="edu-nota">Quando o briefing da manhã estiver ligado, eu trago os comentários dele também.</p>`;
+    h += eduPergRodapeDicas() + `</div>`;
+  } else if (perg) h += eduPergHTML(perg);
   if (!aberto) h += `<button class="edu-min" data-action="edu-min" aria-label="Minimizar o Edu Cação" title="Minimizar">–</button>`;
-  h += `<button class="edu-btn" data-action="edu-toggle" aria-label="Edu Cação, seu assistente">${eduImg("acenando", 100, "edu-flut")}${!aberto && dicas.length ? `<span class="edu-n">${dicas.length}</span>` : ""}</button></div>`;
+  h += `<button class="edu-btn" data-action="edu-toggle" aria-label="Edu Cação, seu assistente">${eduImg("acenando", 100, "edu-flut")}${!aberto && !perg && dicas.length ? `<span class="edu-n">${dicas.length}</span>` : ""}</button></div>`;
   return h;
 }
+
+// ===== Edu Cação pergunta (leme-r, pedido do João em 22/12) =====
+// Com o Leme aberto, o Edu puxa a conversa: água (sem registro há umas 2 h), comida (no horário de café,
+// almoço e jantar, se nada foi anotado) e gastos (no fim do dia, se não houve despesa lançada hoje).
+// Uma pergunta por vez, nunca no horário de dormir. "Agora não" fica guardado neste aparelho (lc-edu-perg).
+// Os horários ficam em state.eduPerguntas (vão junto com os dados, valem no PC e no celular).
+// Padrões tirados dos registros de 14 a 22/12: café por volta das 8h, almoço 12h30, jantar 20h30.
+const EDU_PERG_PADRAO = { ligado: true, acordar: "07:00", dormir: "23:30", aguaHoras: 2, cafe: "08:00", almoco: "12:30", jantar: "20:30", gasto: "21:00" };
+const EDU_REFEICOES = [{ id: "cafe", nome: "café da manhã" }, { id: "almoco", nome: "almoço" }, { id: "jantar", nome: "jantar" }];
+const EDU_AGUA_OPCOES = [300, 500, 700];
+const EDU_REF_DEPOIS = 45, EDU_REF_ATE = 150, EDU_REF_ANTES = 90; // minutos: pergunta de 45 min a 2h30 depois do horário; vale o que foi anotado desde 1h30 antes
+let eduPergUltima = null, eduGastoAberto = false, eduAjustesAberto = false;
+let eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix" };
+
+function eduHM(s) { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? (Number(m[1]) % 24) * 60 + Number(m[2]) : NaN; }
+function eduPergCfg() {
+  const c = state.eduPerguntas && typeof state.eduPerguntas === "object" ? state.eduPerguntas : {}, o = { ...EDU_PERG_PADRAO };
+  if (typeof c.ligado === "boolean") o.ligado = c.ligado;
+  const ah = numT(c.aguaHoras); if (ah >= 0.5 && ah <= 6) o.aguaHoras = ah;
+  ["acordar", "dormir", "cafe", "almoco", "jantar", "gasto"].forEach((k) => { if (/^\d{2}:\d{2}$/.test(String(c[k] || "")) && !isNaN(eduHM(c[k]))) o[k] = c[k]; });
+  return o;
+}
+function eduAgora() { const q = pesoQuando(new Date()); return { dia: q.dia, min: eduHM(q.hora), ms: Date.now() }; }
+function eduPergSnooze(hoje) {
+  let s = null; try { s = JSON.parse(localStorage.getItem("lc-edu-perg") || "null"); } catch (e) { s = null; }
+  if (!s || typeof s !== "object" || s.dia !== hoje) s = { dia: hoje, ref: {}, agua: 0, gasto: false, gastoAte: 0 };
+  if (!s.ref || typeof s.ref !== "object") s.ref = {};
+  return s;
+}
+function eduPergGuardar(s) { try { localStorage.setItem("lc-edu-perg", JSON.stringify(s)); } catch (e) {} }
+
+// A pergunta da hora (ou null). Ordem: comida, água, gastos.
+function eduPergunta() {
+  const c = eduPergCfg(); if (!c.ligado) return null;
+  const a = eduAgora(), m = a.min, hoje = localTodayISO();
+  if (isNaN(m)) return null;
+  const ac = eduHM(c.acordar), dm = eduHM(c.dormir);
+  const acordado = ac === dm ? true : ac < dm ? (m >= ac && m < dm) : (m >= ac || m < dm);
+  if (!acordado) return null;
+  const sz = eduPergSnooze(hoje);
+  let refs = null;
+  for (const r of EDU_REFEICOES) {
+    const t = eduHM(c[r.id]); if (isNaN(t) || sz.ref[r.id] || m < t + EDU_REF_DEPOIS || m >= t + EDU_REF_ATE) continue;
+    if (!refs) { try { refs = balancoDia(hoje).l.map((x) => eduHM(x.hora)).filter((n) => !isNaN(n)); } catch (e) { refs = []; } }
+    if (!refs.some((n) => n >= t - EDU_REF_ANTES && n <= m + 5)) return { tipo: "comida", ref: r, chave: "comida:" + r.id };
+  }
+  const regs = aguaDoDia(hoje), ult = regs.length ? new Date(regs[regs.length - 1].em).getTime() : 0;
+  const desdeAcordar = (m >= ac ? m - ac : m + 1440 - ac) * 60000, inicio = a.ms - desdeAcordar;
+  const base = Math.max(ult, inicio, numT(sz.agua));
+  if (a.ms - base >= c.aguaHoras * 3600000) return { tipo: "agua", desde: ult, chave: "agua" };
+  const g = eduHM(c.gasto);
+  if (!isNaN(g) && m >= g && !(ac < dm && m >= dm) && !sz.gasto && a.ms >= numT(sz.gastoAte) && !(state.transactions || []).some((t) => t.type === "despesa" && t.date === hoje)) return { tipo: "gasto", chave: "gasto" };
+  return null;
+}
+function eduPergChave() { try { const p = eduPergunta(); return p ? p.chave : ""; } catch (e) { return ""; } }
+
+function eduHoraDe(ms) { return ms ? pesoQuando(new Date(ms).toISOString()).hora : ""; }
+function eduCatPadrao() {
+  const cats = categoriesForType("despesa"), ok = (id) => cats.some((c) => c.id === id);
+  if (eduGastoRasc.cat && ok(eduGastoRasc.cat)) return eduGastoRasc.cat;
+  const corte = addDaysISO(localTodayISO(), -30), n = {};
+  (state.transactions || []).filter((t) => t.type === "despesa" && t.date >= corte && !t.isCartao && t.categoryId !== "fatura-cartao").forEach((t) => { n[t.categoryId] = (n[t.categoryId] || 0) + 1; });
+  const top = Object.keys(n).filter(ok).sort((x, y) => n[y] - n[x])[0];
+  return top || (ok("alimentacao") ? "alimentacao" : (cats[0] ? cats[0].id : ""));
+}
+function eduAjustesHTML() {
+  const c = eduPergCfg(), hora = (k, rot) => `<label class="field-label">${rot}<input type="time" class="field" name="${k}" value="${esc(c[k])}" /></label>`;
+  let h = `<form class="edu-ajustes" id="edu-ajustes-form"><label class="tf-dia"><input type="checkbox" name="ligado" ${c.ligado ? "checked" : ""} /><span>Perguntar de água, comida e gastos</span></label>`;
+  h += `<div class="edu-aj-grid">${hora("cafe", "Café")}${hora("almoco", "Almoço")}${hora("jantar", "Jantar")}${hora("gasto", "Gastos a partir de")}${hora("acordar", "Acordo")}${hora("dormir", "Durmo")}`;
+  h += `<label class="field-label">Água a cada<select class="field" name="aguaHoras">${[1, 1.5, 2, 2.5, 3, 4].map((v) => `<option value="${v}" ${c.aguaHoras === v ? "selected" : ""}>${String(v).replace(".", ",")} h</option>`).join("")}</select></label></div>`;
+  h += `<p class="ini-mini">Comida: pergunto de 45 min a 2h30 depois de cada horário, se nada foi anotado. Nada entre a hora de dormir e a de acordar.</p>`;
+  return h + `<div class="edu-perg-btns"><button type="submit" class="btn btn-primary edu-pb">Salvar</button><button type="button" class="btn btn-outline edu-pb" data-action="ep-ajustar">Cancelar</button></div></form>`;
+}
+function eduPergHTML(p) {
+  let h = `<div class="edu-balao edu-perg" role="dialog" aria-label="Pergunta do Edu Cação"><div class="edu-topo"><b>Edu Cação</b><span><button class="edu-x" data-action="ep-agora" data-tipo="${p.tipo}" data-ref="${p.ref ? p.ref.id : ""}" aria-label="Agora não">×</button></span></div>`;
+  if (p.tipo === "agua") {
+    const hoje = localTodayISO(), tot = aguaTotal(hoje), meta = aguaMeta().ml;
+    h += `<p class="edu-perg-q">Bebeu água?</p><p>${p.desde ? `O último copo anotado foi às ${eduHoraDe(p.desde)}.` : "Ainda não tem água anotada hoje."} Hoje: ${litros(tot)} de ${litros(meta)}.</p>`;
+    h += `<div class="edu-perg-btns">${EDU_AGUA_OPCOES.map((ml) => `<button class="btn btn-primary edu-pb" data-action="ep-agua" data-ml="${ml}">+ ${ml} ml</button>`).join("")}</div>`;
+  } else if (p.tipo === "comida") {
+    const mar = marmitaDaSemana(), pratos = pratosDeSempre();
+    h += `<p class="edu-perg-q">Já comeu?</p><p>Não tem nada anotado do ${p.ref.nome}. Um toque anota agora.</p><div class="edu-perg-btns">`;
+    if (mar) h += `<button class="btn btn-primary edu-pb" data-action="ep-comi" data-id="__marmita">+ Marmita <small>${kcalFmt(mar.kcal)}</small></button>`;
+    pratos.slice(0, mar ? 5 : 6).forEach((x) => { h += `<button class="btn btn-outline edu-pb" data-action="ep-comi" data-id="${esc(x.id)}">+ ${txtT(x.nome, 34)} <small>${kcalFmt(x.kcal)}</small></button>`; });
+    h += `<button class="btn btn-outline edu-pb" data-action="ep-comida-outra">Outra coisa</button></div>`;
+  } else if (p.tipo === "gasto") {
+    h += `<p class="edu-perg-q">Pagou alguma coisa hoje?</p>`;
+    if (!eduGastoAberto) {
+      h += `<p>Não tem gasto lançado hoje.</p><div class="edu-perg-btns"><button class="btn btn-primary edu-pb" data-action="ep-gasto-sim">Sim, lançar</button><button class="btn btn-outline edu-pb" data-action="ep-gasto-nao">Não paguei nada</button></div>`;
+    } else {
+      const cat = eduCatPadrao(), r = eduGastoRasc;
+      h += `<form class="edu-gasto" id="edu-gasto-form"><input class="field" name="desc" placeholder="O que você pagou" value="${esc(r.desc)}" autocomplete="off" /><div class="edu-aj-grid"><label class="field-label">Valor (R$)<input class="field" name="valor" inputmode="decimal" placeholder="ex.: 25,90" value="${esc(r.valor)}" autocomplete="off" /></label>`;
+      h += `<label class="field-label">Forma<select class="field" name="forma"><option value="pix" ${r.forma === "pix" ? "selected" : ""}>Pix</option><option value="dinheiro" ${r.forma === "dinheiro" ? "selected" : ""}>Dinheiro</option><option value="boleto" ${r.forma === "boleto" ? "selected" : ""}>Boleto</option>${(state.cartoes || []).map((c) => `<option value="${esc(c.id)}" ${r.forma === c.id ? "selected" : ""}>Cartão ${esc(c.nome)}</option>`).join("")}</select></label></div>`;
+      h += `<label class="field-label">Categoria<select class="field" name="cat">${categoriesForType("despesa").map((c) => `<option value="${esc(c.id)}" ${c.id === cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>`;
+      h += `<div class="edu-perg-btns"><button type="submit" class="btn btn-primary edu-pb">Lançar</button><button type="button" class="btn btn-outline edu-pb" data-action="ep-gasto-fechar">Voltar</button></div><p class="ini-mini">Entra com a data de hoje. Meta e detalhes você ajusta depois no Financeiro, se quiser.</p></form>`;
+    }
+  }
+  h += `<div class="edu-perg-rodape"><button class="edu-link" data-action="ep-agora" data-tipo="${p.tipo}" data-ref="${p.ref ? p.ref.id : ""}">Agora não</button><button class="edu-link" data-action="ep-ajustar">Ajustar horários</button></div>`;
+  if (eduAjustesAberto) h += eduAjustesHTML();
+  return h + `</div>`;
+}
+function eduPergRodapeDicas() {
+  const c = eduPergCfg();
+  return `<p class="edu-nota"><button class="edu-link" data-action="ep-ajustar">Perguntas de água, comida e gastos: ${c.ligado ? "ligadas" : "desligadas"} · ajustar</button></p>${eduAjustesAberto ? eduAjustesHTML() : ""}`;
+}
+
+function eduLancarGasto(r) {
+  const desc = String(r.desc || "").trim(), val = Math.round(numT(r.valor) * 100) / 100, hoje = localTodayISO();
+  if (!desc) { mostrarAviso("Escreva o que você pagou."); return false; }
+  if (!(val > 0)) { mostrarAviso("Escreva o valor, por exemplo 25,90."); return false; }
+  if (isDateLocked(hoje)) { lockedAlert(hoje); return false; }
+  const cats = categoriesForType("despesa"), cat = cats.some((c) => c.id === r.cat) ? r.cat : eduCatPadrao();
+  const cartao = (state.cartoes || []).find((c) => c.id === r.forma);
+  const forma = cartao ? cartao.id : (["pix", "dinheiro", "boleto"].includes(r.forma) ? r.forma : "pix");
+  const salvo = { form, editingTxId, showForm: state.showForm }, antes = state.transactions.length;
+  form = { ...emptyForm(), date: hoje, description: desc, type: "despesa", categoryId: cat, value: String(val), formaPagamento: forma, isCartao: !!cartao, cartaoId: cartao ? cartao.id : null, dueDate: cartao ? dueDateCartao(cartao, hoje) : "" };
+  form.plannedItemId = suggestPlannedItemId(desc, "despesa", cat, hoje) || "";
+  editingTxId = null;
+  try { addTransaction({ preventDefault() {} }); }
+  finally { if (salvo.editingTxId || salvo.showForm) { form = salvo.form; editingTxId = salvo.editingTxId; state.showForm = salvo.showForm; } }
+  const ok = state.transactions.length > antes;
+  if (ok) { eduGastoAberto = false; eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix" }; render(); mostrarAviso(`Gasto lançado: ${desc}, ${brl(val)}.`); }
+  return ok;
+}
+
+function eduPergAcao(action, el) {
+  const hoje = localTodayISO();
+  if (action === "ep-agua") { anotarAgua(numT(el.dataset.ml)); return; }
+  if (action === "ep-agora") {
+    const s = eduPergSnooze(hoje), t = el.dataset.tipo;
+    if (t === "agua") s.agua = Date.now();
+    else if (t === "comida" && el.dataset.ref) s.ref[el.dataset.ref] = true;
+    else if (t === "gasto") s.gastoAte = Date.now() + 3600000;
+    eduPergGuardar(s); eduGastoAberto = false; eduAjustesAberto = false; render(); return;
+  }
+  if (action === "ep-comi") {
+    if (el.dataset.id === "__marmita") { const m = marmitaDaSemana(); if (m) { anotar(`${m.nome} (marmita)`, m.kcal, m.prot); mostrarAviso(`Anotado: ${m.nome}.`); } }
+    else { const p = pratosDeSempre().find((x) => x.id === el.dataset.id); if (p) { usarPronta(p.id); mostrarAviso(`Anotado: ${p.nome}.`); } }
+    return;
+  }
+  if (action === "ep-comida-outra") {
+    state.activeTab = "treinos"; render();
+    setTimeout(() => { const f = document.getElementById("al-base-form"); if (f) { f.scrollIntoView({ behavior: "smooth", block: "center" }); const i = f.querySelector("[name=alimento]"); if (i) i.focus({ preventScroll: true }); } }, 60);
+    return;
+  }
+  if (action === "ep-gasto-sim") { eduGastoAberto = true; render(); setTimeout(() => { const i = document.querySelector("#edu-gasto-form [name=desc]"); if (i) i.focus(); }, 30); return; }
+  if (action === "ep-gasto-fechar") { eduGastoAberto = false; render(); return; }
+  if (action === "ep-gasto-nao") { const s = eduPergSnooze(hoje); s.gasto = true; eduPergGuardar(s); eduGastoAberto = false; render(); mostrarAviso("Certo, dia sem gastos."); return; }
+  if (action === "ep-ajustar") { eduAjustesAberto = !eduAjustesAberto; render(); return; }
+}
+function eduSalvarAjustes(f) {
+  const v = (k) => String((f.querySelector(`[name=${k}]`) || {}).value || "");
+  const o = { ligado: !!(f.querySelector("[name=ligado]") || {}).checked, aguaHoras: numT(v("aguaHoras")) || EDU_PERG_PADRAO.aguaHoras };
+  for (const k of ["cafe", "almoco", "jantar", "gasto", "acordar", "dormir"]) { const x = v(k).slice(0, 5); o[k] = /^\d{2}:\d{2}$/.test(x) ? x : EDU_PERG_PADRAO[k]; }
+  state.eduPerguntas = o; eduAjustesAberto = false; persist(); render();
+  mostrarAviso(o.ligado ? "Horários das perguntas salvos." : "Perguntas desligadas. Dá para ligar de novo no balão do Edu.");
+}
+(function eduPergIniciar() {
+  if (typeof document === "undefined") return;
+  document.addEventListener("submit", (e) => {
+    const f = e.target; if (!f || !f.id) return;
+    if (f.id === "edu-gasto-form") { e.preventDefault(); const g = (k) => String((f.querySelector(`[name=${k}]`) || {}).value || ""); eduGastoRasc = { desc: g("desc"), valor: g("valor"), cat: g("cat"), forma: g("forma") || "pix" }; eduLancarGasto(eduGastoRasc); }
+    else if (f.id === "edu-ajustes-form") { e.preventDefault(); eduSalvarAjustes(f); }
+  });
+  const guarda = (e) => { const t = e.target, f = t && t.closest && t.closest("#edu-gasto-form"); if (f && t.name && t.name in eduGastoRasc) eduGastoRasc[t.name] = t.value; };
+  document.addEventListener("input", guarda); document.addEventListener("change", guarda);
+  // Confere a cada minuto se a pergunta mudou; só redesenha se você não estiver digitando.
+  setInterval(() => {
+    if (document.hidden || !document.querySelector(".edu")) return;
+    if (eduPergChave() === eduPergUltima) return;
+    const el = document.activeElement; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== "button") return;
+    if (typeof saveBusy !== "undefined" && saveBusy) return;
+    render();
+  }, 60000);
+})();
 
 function sidebarHTML() {
   const FIN_ABAS = ["planejamento", "relatorios", "reservas"];
@@ -7003,6 +7205,7 @@ function attachListeners() {
       else if (action === "edu-toggle") { const ab = document.querySelector(".edu.aberto"); eduAberto = !ab; if (!eduAberto) { try { localStorage.setItem("lc-edu-visto", localTodayISO()); } catch (e) {} } render(); }
       else if (action === "edu-min") { eduMini(true); }
       else if (action === "edu-max") { eduMini(false); }
+      else if (action.startsWith("ep-")) { eduPergAcao(action, el); }
       else if (action === "tarefa-feita") { marcarTarefa(el.dataset.id, el.dataset.dia); }
       else if (action === "dia-mover") { const atual = el.dataset.alvo === "agenda" ? (agendaDia || localTodayISO()) : (tarefasDia || localTodayISO()); mudarDia(el.dataset.alvo, addDaysISO(atual, Number(el.dataset.passo) || 0)); }
       else if (action === "dia-hoje") { mudarDia(el.dataset.alvo, localTodayISO()); }
