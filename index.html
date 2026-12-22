@@ -1018,7 +1018,9 @@
   .edu-perg .edu-perg-q { font: 700 15px/1.3 var(--font); color: var(--ink); margin: 4px 0 2px; }
   .edu-perg-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
   .edu-pb { font-size: 12.5px !important; padding: 6px 10px !important; min-height: 0 !important; display: inline-flex; align-items: baseline; gap: 5px; }
-  .edu-pb small { font-size: 11px; opacity: .8; }
+  .edu-pb small { font-size: 11px; opacity: .8; white-space: nowrap; flex: none; }
+  .edu-pb { text-align: left; max-width: 100%; }
+  .edu-pb-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .edu-perg-rodape { display: flex; justify-content: space-between; gap: 8px; border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 6px; }
   .edu-link { background: none; border: 0; padding: 0; font: 600 12px var(--font); color: var(--ink-soft); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-align: left; }
   .edu-link:hover { color: var(--ink); }
@@ -1214,7 +1216,7 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.22-leme-r";
+const APP_VERSAO = "2026.12.22-leme-r2";
 
 const REGISTRO_MUDANCAS = [
   ["2026.12.22-leme-r", "O Edu Cação agora puxa a conversa com o Leme aberto: se passar umas 2 horas sem água anotada, pergunta se você bebeu água (botões de 300, 500 e 700 ml); no horário do café, do almoço e do jantar, se nada foi anotado, pergunta se você já comeu e mostra a marmita e as refeições de sempre para anotar com um toque; e à noite, se não houver gasto lançado no dia, pergunta se você pagou alguma coisa e abre um lançamento curto. Uma pergunta por vez, com Agora não, e nada no horário de dormir. Os horários se ajustam no próprio balão (Ajustar horários) e valem em todos os aparelhos."],
@@ -3801,7 +3803,7 @@ function eduPergHTML(p) {
     const mar = marmitaDaSemana(), pratos = pratosDeSempre();
     h += `<p class="edu-perg-q">Já comeu?</p><p>Não tem nada anotado do ${p.ref.nome}. Um toque anota agora.</p><div class="edu-perg-btns">`;
     if (mar) h += `<button class="btn btn-primary edu-pb" data-action="ep-comi" data-id="__marmita">+ Marmita <small>${kcalFmt(mar.kcal)}</small></button>`;
-    pratos.slice(0, mar ? 5 : 6).forEach((x) => { h += `<button class="btn btn-outline edu-pb" data-action="ep-comi" data-id="${esc(x.id)}">+ ${txtT(x.nome, 34)} <small>${kcalFmt(x.kcal)}</small></button>`; });
+    pratos.slice(0, mar ? 5 : 6).forEach((x) => { h += `<button class="btn btn-outline edu-pb" data-action="ep-comi" data-id="${esc(x.id)}" title="${esc(x.nome)}"><span class="edu-pb-nome">+ ${txtT(x.nome, 60)}</span><small>${kcalFmt(x.kcal)}</small></button>`; });
     h += `<button class="btn btn-outline edu-pb" data-action="ep-comida-outra">Outra coisa</button></div>`;
   } else if (p.tipo === "gasto") {
     h += `<p class="edu-perg-q">Pagou alguma coisa hoje?</p>`;
