@@ -1031,6 +1031,13 @@
   .edu-gasto .field-label, .edu-ajustes .field-label { font-size: 11.5px; }
   .edu .edu-perg { max-height: calc(100vh - 150px); overflow-y: auto; }
   .edu.mini { align-items: flex-start; }
+  .edu-fez-linha { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font: 600 13px var(--font); cursor: pointer; box-shadow: 0 6px 16px rgba(15,23,42,.18); }
+  .edu-fez-linha:hover { border-color: var(--ink-soft); }
+  .edu.mini .edu-fez-linha { padding: 6px 11px; font-size: 12px; }
+  .edu-fez-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 4px; }
+  .edu-agua { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 8px 0 4px; }
+  .edu-agua .field { font-size: 14px; padding: 7px 9px; }
+  .edu-fez-ops .btn { padding: 10px 6px; font-size: 14px; justify-content: center; }
   @media (max-width: 760px) { .edu .edu-perg { max-height: calc(100vh - 120px); } }
   /* Guia do kit: dourado sobre creme não é para texto. No cabeçalho claro, data e nome em marinho e verde-mar. */
   .ini-head.hero .ini-date { color: #35505E; }
@@ -1216,9 +1223,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.22-leme-r2";
+const APP_VERSAO = "2026.12.23-leme-s";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.23-leme-s", "Ao lado do Edu Cação fica sempre a linha Fez alguma coisa?: um toque abre Comi, Bebi e Gastei, e cada um leva direto ao lançamento rápido (refeições de sempre, a água que você digita em ml, ou um gasto curto). Na água, os botões de 300, 500 e 700 ml viraram um campo para digitar a quantidade, também na pergunta por horário. As perguntas por horário continuam como antes."],
   ["2026.12.22-leme-r", "O Edu Cação agora puxa a conversa com o Leme aberto: se passar umas 2 horas sem água anotada, pergunta se você bebeu água (botões de 300, 500 e 700 ml); no horário do café, do almoço e do jantar, se nada foi anotado, pergunta se você já comeu e mostra a marmita e as refeições de sempre para anotar com um toque; e à noite, se não houver gasto lançado no dia, pergunta se você pagou alguma coisa e abre um lançamento curto. Uma pergunta por vez, com Agora não, e nada no horário de dormir. Os horários se ajustam no próprio balão (Ajustar horários) e valem em todos os aparelhos."],
   ["2026.12.18-leme-q", "Cabeçalho da tela inicial arrumado no PC: a arte das ondas e do leme agora cobre o cabeçalho de ponta a ponta, sem o recorte solto à direita, em qualquer largura de tela. No celular continua igual."],
   ["2026.12.18-leme-p", "Prancha e outros exercícios de tempo no treino: em vez de carga e repetições, cada série pede só os segundos. A última vez, o Feito hoje e os históricos mostram o tempo (ex.: 3×45s). Os treinos já gravados continuam valendo."],
@@ -3702,12 +3710,13 @@ function eduMini(sim) { try { localStorage.setItem("lc-edu-min", sim ? "1" : "0"
 function eduHTML(d) {
   let perg = null; try { perg = eduPergunta(); } catch (e) { perg = null; }
   eduPergUltima = perg ? perg.chave : "";
-  if (!perg) eduGastoAberto = false;
+  if (!perg && eduFez !== "gasto") eduGastoAberto = false;
   if (eduAberto === true) perg = null; // você abriu as dicas: a pergunta espera
-  if (eduMinimizado()) return `<div class="edu mini ${perg ? "aberto" : ""}">${perg ? eduPergHTML(perg) : ""}<button class="edu-btn" data-action="edu-max" aria-label="Mostrar o Edu Cação" title="Mostrar o Edu Cação">${eduImg("acenando", 100, "edu-flut")}</button></div>`;
+  const fezH = eduFez ? eduFezHTML() : "";
+  if (eduMinimizado()) return `<div class="edu mini ${perg || eduFez ? "aberto" : ""}">${fezH || (perg ? eduPergHTML(perg) : eduFezLinhaHTML())}<button class="edu-btn" data-action="edu-max" aria-label="Mostrar o Edu Cação" title="Mostrar o Edu Cação">${eduImg("acenando", 100, "edu-flut")}</button></div>`;
   let aberto = eduAberto;
   if (aberto === null) { try { aberto = localStorage.getItem("lc-edu-visto") !== localTodayISO(); } catch (e) { aberto = false; } }
-  if (perg) aberto = false;
+  if (perg || eduFez) aberto = false;
   const dicas = eduDicas(d);
   let h = `<div class="edu ${aberto ? "aberto" : ""}">`;
   if (aberto) {
@@ -3715,7 +3724,9 @@ function eduHTML(d) {
     dicas.forEach((t) => { h += `<p>${t}</p>`; });
     h += briefing ? `<p class="edu-nota">Com o briefing ${briefingQuando()} e os números do app.</p>` : `<p class="edu-nota">Quando o briefing da manhã estiver ligado, eu trago os comentários dele também.</p>`;
     h += eduPergRodapeDicas() + `</div>`;
-  } else if (perg) h += eduPergHTML(perg);
+  } else if (eduFez) h += fezH;
+  else if (perg) h += eduPergHTML(perg);
+  else h += eduFezLinhaHTML();
   if (!aberto) h += `<button class="edu-min" data-action="edu-min" aria-label="Minimizar o Edu Cação" title="Minimizar">–</button>`;
   h += `<button class="edu-btn" data-action="edu-toggle" aria-label="Edu Cação, seu assistente">${eduImg("acenando", 100, "edu-flut")}${!aberto && !perg && dicas.length ? `<span class="edu-n">${dicas.length}</span>` : ""}</button></div>`;
   return h;
@@ -3732,6 +3743,8 @@ const EDU_REFEICOES = [{ id: "cafe", nome: "café da manhã" }, { id: "almoco", 
 const EDU_AGUA_OPCOES = [300, 500, 700];
 const EDU_REF_DEPOIS = 45, EDU_REF_ATE = 150, EDU_REF_ANTES = 90; // minutos: pergunta de 45 min a 2h30 depois do horário; vale o que foi anotado desde 1h30 antes
 let eduPergUltima = null, eduGastoAberto = false, eduAjustesAberto = false;
+let eduAguaRasc = ""; // leme-s: água digitada (João pediu campo em vez dos botões, 23/12)
+let eduFez = null; // leme-s: "Fez alguma coisa?" aberto por você: "menu", "comida", "agua" ou "gasto"
 let eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix" };
 
 function eduHM(s) { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? (Number(m[1]) % 24) * 60 + Number(m[2]) : NaN; }
@@ -3794,19 +3807,20 @@ function eduAjustesHTML() {
   return h + `<div class="edu-perg-btns"><button type="submit" class="btn btn-primary edu-pb">Salvar</button><button type="button" class="btn btn-outline edu-pb" data-action="ep-ajustar">Cancelar</button></div></form>`;
 }
 function eduPergHTML(p) {
-  let h = `<div class="edu-balao edu-perg" role="dialog" aria-label="Pergunta do Edu Cação"><div class="edu-topo"><b>Edu Cação</b><span><button class="edu-x" data-action="ep-agora" data-tipo="${p.tipo}" data-ref="${p.ref ? p.ref.id : ""}" aria-label="Agora não">×</button></span></div>`;
+  const fechar = p.fez ? `<button class="edu-x" data-action="ep-fez-fechar" aria-label="Fechar">×</button>` : `<button class="edu-x" data-action="ep-agora" data-tipo="${p.tipo}" data-ref="${p.ref ? p.ref.id : ""}" aria-label="Agora não">×</button>`;
+  let h = `<div class="edu-balao edu-perg" role="dialog" aria-label="Pergunta do Edu Cação"><div class="edu-topo"><b>Edu Cação</b><span>${fechar}</span></div>`;
   if (p.tipo === "agua") {
     const hoje = localTodayISO(), tot = aguaTotal(hoje), meta = aguaMeta().ml;
-    h += `<p class="edu-perg-q">Bebeu água?</p><p>${p.desde ? `O último copo anotado foi às ${eduHoraDe(p.desde)}.` : "Ainda não tem água anotada hoje."} Hoje: ${litros(tot)} de ${litros(meta)}.</p>`;
-    h += `<div class="edu-perg-btns">${EDU_AGUA_OPCOES.map((ml) => `<button class="btn btn-primary edu-pb" data-action="ep-agua" data-ml="${ml}">+ ${ml} ml</button>`).join("")}</div>`;
+    h += `<p class="edu-perg-q">${p.fez ? "Quanto você bebeu?" : "Bebeu água?"}</p><p>${p.desde ? `O último copo anotado foi às ${eduHoraDe(p.desde)}.` : "Ainda não tem água anotada hoje."} Hoje: ${litros(tot)} de ${litros(meta)}.</p>`;
+    h += `<form class="edu-agua" id="edu-agua-form"><input class="field" name="ml" inputmode="numeric" placeholder="Quantos ml? ex.: 350" value="${esc(eduAguaRasc)}" autocomplete="off" aria-label="Quantidade de água em ml" /><button type="submit" class="btn btn-primary edu-pb">Anotar</button></form>`;
   } else if (p.tipo === "comida") {
     const mar = marmitaDaSemana(), pratos = pratosDeSempre();
-    h += `<p class="edu-perg-q">Já comeu?</p><p>Não tem nada anotado do ${p.ref.nome}. Um toque anota agora.</p><div class="edu-perg-btns">`;
+    h += p.fez ? `<p class="edu-perg-q">O que você comeu?</p><p>Um toque anota agora, com a hora de agora.</p><div class="edu-perg-btns">` : `<p class="edu-perg-q">Já comeu?</p><p>Não tem nada anotado do ${p.ref.nome}. Um toque anota agora.</p><div class="edu-perg-btns">`;
     if (mar) h += `<button class="btn btn-primary edu-pb" data-action="ep-comi" data-id="__marmita">+ Marmita <small>${kcalFmt(mar.kcal)}</small></button>`;
     pratos.slice(0, mar ? 5 : 6).forEach((x) => { h += `<button class="btn btn-outline edu-pb" data-action="ep-comi" data-id="${esc(x.id)}" title="${esc(x.nome)}"><span class="edu-pb-nome">+ ${txtT(x.nome, 60)}</span><small>${kcalFmt(x.kcal)}</small></button>`; });
     h += `<button class="btn btn-outline edu-pb" data-action="ep-comida-outra">Outra coisa</button></div>`;
   } else if (p.tipo === "gasto") {
-    h += `<p class="edu-perg-q">Pagou alguma coisa hoje?</p>`;
+    h += `<p class="edu-perg-q">${p.fez ? "O que você pagou?" : "Pagou alguma coisa hoje?"}</p>`;
     if (!eduGastoAberto) {
       h += `<p>Não tem gasto lançado hoje.</p><div class="edu-perg-btns"><button class="btn btn-primary edu-pb" data-action="ep-gasto-sim">Sim, lançar</button><button class="btn btn-outline edu-pb" data-action="ep-gasto-nao">Não paguei nada</button></div>`;
     } else {
@@ -3817,9 +3831,16 @@ function eduPergHTML(p) {
       h += `<div class="edu-perg-btns"><button type="submit" class="btn btn-primary edu-pb">Lançar</button><button type="button" class="btn btn-outline edu-pb" data-action="ep-gasto-fechar">Voltar</button></div><p class="ini-mini">Entra com a data de hoje. Meta e detalhes você ajusta depois no Financeiro, se quiser.</p></form>`;
     }
   }
-  h += `<div class="edu-perg-rodape"><button class="edu-link" data-action="ep-agora" data-tipo="${p.tipo}" data-ref="${p.ref ? p.ref.id : ""}">Agora não</button><button class="edu-link" data-action="ep-ajustar">Ajustar horários</button></div>`;
+  h += p.fez ? `<div class="edu-perg-rodape"><button class="edu-link" data-action="ep-fez">Voltar</button><button class="edu-link" data-action="ep-fez-fechar">Fechar</button></div>` : `<div class="edu-perg-rodape"><button class="edu-link" data-action="ep-agora" data-tipo="${p.tipo}" data-ref="${p.ref ? p.ref.id : ""}">Agora não</button><button class="edu-link" data-action="ep-ajustar">Ajustar horários</button></div>`;
   if (eduAjustesAberto) h += eduAjustesHTML();
   return h + `</div>`;
+}
+// leme-s: a linha "Fez alguma coisa?" fica sempre ao lado do Edu; um toque abre Comi, Bebi e Gastei.
+function eduFezLinhaHTML() { return `<button class="edu-fez-linha" data-action="ep-fez">Fez alguma coisa?</button>`; }
+function eduFezHTML() {
+  if (eduFez === "menu") return `<div class="edu-balao edu-perg" role="dialog" aria-label="Lançamento rápido do Edu Cação"><div class="edu-topo"><b>Edu Cação</b><span><button class="edu-x" data-action="ep-fez-fechar" aria-label="Fechar">×</button></span></div><p class="edu-perg-q">Fez alguma coisa?</p><div class="edu-fez-ops"><button class="btn btn-outline" data-action="ep-fez-op" data-op="comida">Comi</button><button class="btn btn-outline" data-action="ep-fez-op" data-op="agua">Bebi</button><button class="btn btn-outline" data-action="ep-fez-op" data-op="gasto">Gastei</button></div></div>`;
+  const regs = aguaDoDia(localTodayISO());
+  return eduPergHTML({ tipo: eduFez, fez: true, desde: regs.length ? new Date(regs[regs.length - 1].em).getTime() : 0, chave: "fez" });
 }
 function eduPergRodapeDicas() {
   const c = eduPergCfg();
@@ -3841,13 +3862,16 @@ function eduLancarGasto(r) {
   try { addTransaction({ preventDefault() {} }); }
   finally { if (salvo.editingTxId || salvo.showForm) { form = salvo.form; editingTxId = salvo.editingTxId; state.showForm = salvo.showForm; } }
   const ok = state.transactions.length > antes;
-  if (ok) { eduGastoAberto = false; eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix" }; render(); mostrarAviso(`Gasto lançado: ${desc}, ${brl(val)}.`); }
+  if (ok) { eduFez = null; eduGastoAberto = false; eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix" }; render(); mostrarAviso(`Gasto lançado: ${desc}, ${brl(val)}.`); }
   return ok;
 }
 
 function eduPergAcao(action, el) {
   const hoje = localTodayISO();
-  if (action === "ep-agua") { anotarAgua(numT(el.dataset.ml)); return; }
+  if (action === "ep-fez") { eduFez = "menu"; eduGastoAberto = false; eduAjustesAberto = false; eduAberto = false; render(); return; }
+  if (action === "ep-fez-op") { const op = el.dataset.op; if (!["comida", "agua", "gasto"].includes(op)) return; eduFez = op; eduGastoAberto = op === "gasto"; render(); if (op !== "comida") setTimeout(() => { const i = document.querySelector(op === "gasto" ? "#edu-gasto-form [name=desc]" : "#edu-agua-form [name=ml]"); if (i) i.focus(); }, 30); return; }
+  if (action === "ep-fez-fechar") { eduFez = null; eduGastoAberto = false; render(); return; }
+  if (action === "ep-agua") { eduFez = null; anotarAgua(numT(el.dataset.ml)); return; }
   if (action === "ep-agora") {
     const s = eduPergSnooze(hoje), t = el.dataset.tipo;
     if (t === "agua") s.agua = Date.now();
@@ -3856,6 +3880,7 @@ function eduPergAcao(action, el) {
     eduPergGuardar(s); eduGastoAberto = false; eduAjustesAberto = false; render(); return;
   }
   if (action === "ep-comi") {
+    eduFez = null;
     if (el.dataset.id === "__marmita") { const m = marmitaDaSemana(); if (m) { anotar(`${m.nome} (marmita)`, m.kcal, m.prot); mostrarAviso(`Anotado: ${m.nome}.`); } }
     else { const p = pratosDeSempre().find((x) => x.id === el.dataset.id); if (p) { usarPronta(p.id); mostrarAviso(`Anotado: ${p.nome}.`); } }
     return;
@@ -3866,7 +3891,7 @@ function eduPergAcao(action, el) {
     return;
   }
   if (action === "ep-gasto-sim") { eduGastoAberto = true; render(); setTimeout(() => { const i = document.querySelector("#edu-gasto-form [name=desc]"); if (i) i.focus(); }, 30); return; }
-  if (action === "ep-gasto-fechar") { eduGastoAberto = false; render(); return; }
+  if (action === "ep-gasto-fechar") { eduGastoAberto = false; if (eduFez === "gasto") eduFez = "menu"; render(); return; }
   if (action === "ep-gasto-nao") { const s = eduPergSnooze(hoje); s.gasto = true; eduPergGuardar(s); eduGastoAberto = false; render(); mostrarAviso("Certo, dia sem gastos."); return; }
   if (action === "ep-ajustar") { eduAjustesAberto = !eduAjustesAberto; render(); return; }
 }
@@ -3881,9 +3906,12 @@ function eduSalvarAjustes(f) {
   if (typeof document === "undefined") return;
   document.addEventListener("submit", (e) => {
     const f = e.target; if (!f || !f.id) return;
-    if (f.id === "edu-gasto-form") { e.preventDefault(); const g = (k) => String((f.querySelector(`[name=${k}]`) || {}).value || ""); eduGastoRasc = { desc: g("desc"), valor: g("valor"), cat: g("cat"), forma: g("forma") || "pix" }; eduLancarGasto(eduGastoRasc); }
+    if (f.id === "edu-agua-form") { e.preventDefault(); const i = f.querySelector("[name=ml]"), ml = Math.round(numT(i ? i.value : "")); if (!(ml >= 20 && ml <= 3000)) { mostrarAviso("Escreva a quantidade em ml, por exemplo 350."); return; } eduAguaRasc = ""; eduFez = null; anotarAgua(ml); }
+    else if (f.id === "edu-gasto-form") { e.preventDefault(); const g = (k) => String((f.querySelector(`[name=${k}]`) || {}).value || ""); eduGastoRasc = { desc: g("desc"), valor: g("valor"), cat: g("cat"), forma: g("forma") || "pix" }; eduLancarGasto(eduGastoRasc); }
     else if (f.id === "edu-ajustes-form") { e.preventDefault(); eduSalvarAjustes(f); }
   });
+  const guardaAgua = (e) => { const t = e.target; if (t && t.closest && t.closest("#edu-agua-form") && t.name === "ml") eduAguaRasc = t.value; };
+  document.addEventListener("input", guardaAgua);
   const guarda = (e) => { const t = e.target, f = t && t.closest && t.closest("#edu-gasto-form"); if (f && t.name && t.name in eduGastoRasc) eduGastoRasc[t.name] = t.value; };
   document.addEventListener("input", guarda); document.addEventListener("change", guarda);
   // Confere a cada minuto se a pergunta mudou; só redesenha se você não estiver digitando.
@@ -7204,7 +7232,7 @@ function attachListeners() {
       else if (action === "unarchive-goal") { unarchivePlannedItem(el.dataset.id); }
       else if (action === "quick-launch") { quickLaunchPlannedItem(el.dataset.id, Number(el.dataset.year), Number(el.dataset.month)); }
       else if (action === "set-tab") { state.activeTab = el.dataset.tab; render(); window.scrollTo(0, 0); }
-      else if (action === "edu-toggle") { const ab = document.querySelector(".edu.aberto"); eduAberto = !ab; if (!eduAberto) { try { localStorage.setItem("lc-edu-visto", localTodayISO()); } catch (e) {} } render(); }
+      else if (action === "edu-toggle") { eduFez = null; const ab = document.querySelector(".edu.aberto"); eduAberto = !ab; if (!eduAberto) { try { localStorage.setItem("lc-edu-visto", localTodayISO()); } catch (e) {} } render(); }
       else if (action === "edu-min") { eduMini(true); }
       else if (action === "edu-max") { eduMini(false); }
       else if (action.startsWith("ep-")) { eduPergAcao(action, el); }
