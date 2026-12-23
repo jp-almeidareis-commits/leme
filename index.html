@@ -1035,6 +1035,7 @@
   .edu-fez-linha:hover { border-color: var(--ink-soft); }
   .edu.mini .edu-fez-linha { padding: 6px 11px; font-size: 12px; }
   .edu-fez-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 4px; }
+  .edu-cat-sem[hidden] { display: none !important; }
   .edu-agua { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 8px 0 4px; }
   .edu-agua .field { font-size: 14px; padding: 7px 9px; }
   .edu-fez-ops .btn { padding: 10px 6px; font-size: 14px; justify-content: center; }
@@ -1223,9 +1224,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.23-leme-s2";
+const APP_VERSAO = "2026.12.23-leme-t";
 
 const REGISTRO_MUDANCAS = [
+  ["2026.12.23-leme-t", "No gasto rápido do Edu Cação, o campo de categoria virou um campo para escolher a previsão do mês: lista as previsões de despesa do mês que não estão finalizadas, com quanto falta em cada uma, e já vem com a previsão que o app reconhece pela descrição. A categoria vem da previsão; só em Sem previsão aparece a escolha da categoria."],
   ["2026.12.23-leme-s", "Ao lado do Edu Cação fica sempre a linha Fez alguma coisa? (e um botão igual no balão de dicas): um toque abre Comi, Bebi e Gastei, e cada um leva direto ao lançamento rápido (refeições de sempre, a água que você digita em ml, ou um gasto curto). Na água, os botões de 300, 500 e 700 ml viraram um campo para digitar a quantidade, também na pergunta por horário. As perguntas por horário continuam como antes."],
   ["2026.12.22-leme-r", "O Edu Cação agora puxa a conversa com o Leme aberto: se passar umas 2 horas sem água anotada, pergunta se você bebeu água (botões de 300, 500 e 700 ml); no horário do café, do almoço e do jantar, se nada foi anotado, pergunta se você já comeu e mostra a marmita e as refeições de sempre para anotar com um toque; e à noite, se não houver gasto lançado no dia, pergunta se você pagou alguma coisa e abre um lançamento curto. Uma pergunta por vez, com Agora não, e nada no horário de dormir. Os horários se ajustam no próprio balão (Ajustar horários) e valem em todos os aparelhos."],
   ["2026.12.18-leme-q", "Cabeçalho da tela inicial arrumado no PC: a arte das ondas e do leme agora cobre o cabeçalho de ponta a ponta, sem o recorte solto à direita, em qualquer largura de tela. No celular continua igual."],
@@ -3745,7 +3747,7 @@ const EDU_REF_DEPOIS = 45, EDU_REF_ATE = 150, EDU_REF_ANTES = 90; // minutos: pe
 let eduPergUltima = null, eduGastoAberto = false, eduAjustesAberto = false;
 let eduAguaRasc = ""; // leme-s: água digitada (João pediu campo em vez dos botões, 23/12)
 let eduFez = null; // leme-s: "Fez alguma coisa?" aberto por você: "menu", "comida", "agua" ou "gasto"
-let eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix" };
+let eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix", prev: "", prevTocado: false };
 
 function eduHM(s) { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || "")); return m ? (Number(m[1]) % 24) * 60 + Number(m[2]) : NaN; }
 function eduPergCfg() {
@@ -3798,6 +3800,20 @@ function eduCatPadrao() {
   const top = Object.keys(n).filter(ok).sort((x, y) => n[y] - n[x])[0];
   return top || (ok("alimentacao") ? "alimentacao" : (cats[0] ? cats[0].id : ""));
 }
+// leme-t (João, 23/12): o gasto rápido escolhe a previsão do mês em vez da categoria.
+// Lista as previsões de despesa vigentes hoje e ainda não finalizadas, com quanto falta; a categoria vem da previsão.
+function eduPrevisoes() {
+  const hoje = localTodayISO(), key = planKeyForDate(hoje), y = Number(key.slice(0, 4)), m = Number(key.slice(5, 7)) - 1;
+  const ids = new Set(plannedActiveForDate(hoje, "despesa").map((p) => p.id));
+  let rows = []; try { rows = getMonthComparison(y, m).rows; } catch (e) { rows = []; }
+  return rows.filter((r) => r.type === "despesa" && ids.has(r.id) && !r.finalizado)
+    .map((r) => ({ id: r.id, nome: String(r.description || ""), categoryId: r.categoryId, falta: centavos(Math.max(0, r.atualizado - r.realizado)) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+function eduPrevSugerida(desc) {
+  const id = suggestPlannedItemId(String(desc || ""), "despesa", "", localTodayISO());
+  return id && eduPrevisoes().some((p) => p.id === id) ? id : "";
+}
 function eduAjustesHTML() {
   const c = eduPergCfg(), hora = (k, rot) => `<label class="field-label">${rot}<input type="time" class="field" name="${k}" value="${esc(c[k])}" /></label>`;
   let h = `<form class="edu-ajustes" id="edu-ajustes-form"><label class="tf-dia"><input type="checkbox" name="ligado" ${c.ligado ? "checked" : ""} /><span>Perguntar de água, comida e gastos</span></label>`;
@@ -3824,11 +3840,13 @@ function eduPergHTML(p) {
     if (!eduGastoAberto) {
       h += `<p>Não tem gasto lançado hoje.</p><div class="edu-perg-btns"><button class="btn btn-primary edu-pb" data-action="ep-gasto-sim">Sim, lançar</button><button class="btn btn-outline edu-pb" data-action="ep-gasto-nao">Não paguei nada</button></div>`;
     } else {
-      const cat = eduCatPadrao(), r = eduGastoRasc;
+      const cat = eduCatPadrao(), r = eduGastoRasc, prevs = eduPrevisoes();
+      const prev = r.prevTocado ? (prevs.some((p) => p.id === r.prev) ? r.prev : "") : eduPrevSugerida(r.desc);
       h += `<form class="edu-gasto" id="edu-gasto-form"><input class="field" name="desc" placeholder="O que você pagou" value="${esc(r.desc)}" autocomplete="off" /><div class="edu-aj-grid"><label class="field-label">Valor (R$)<input class="field" name="valor" inputmode="decimal" placeholder="ex.: 25,90" value="${esc(r.valor)}" autocomplete="off" /></label>`;
       h += `<label class="field-label">Forma<select class="field" name="forma"><option value="pix" ${r.forma === "pix" ? "selected" : ""}>Pix</option><option value="dinheiro" ${r.forma === "dinheiro" ? "selected" : ""}>Dinheiro</option><option value="boleto" ${r.forma === "boleto" ? "selected" : ""}>Boleto</option>${(state.cartoes || []).map((c) => `<option value="${esc(c.id)}" ${r.forma === c.id ? "selected" : ""}>Cartão ${esc(c.nome)}</option>`).join("")}</select></label></div>`;
-      h += `<label class="field-label">Categoria<select class="field" name="cat">${categoriesForType("despesa").map((c) => `<option value="${esc(c.id)}" ${c.id === cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>`;
-      h += `<div class="edu-perg-btns"><button type="submit" class="btn btn-primary edu-pb">Lançar</button><button type="button" class="btn btn-outline edu-pb" data-action="ep-gasto-fechar">Voltar</button></div><p class="ini-mini">Entra com a data de hoje. Meta e detalhes você ajusta depois no Financeiro, se quiser.</p></form>`;
+      h += `<label class="field-label">Previsão do mês<select class="field" name="prev"><option value="" ${prev ? "" : "selected"}>Sem previsão</option>${prevs.map((p) => `<option value="${esc(p.id)}" ${p.id === prev ? "selected" : ""}>${esc(txtT(p.nome, 40))} · falta ${brl(p.falta)}</option>`).join("")}</select></label>`;
+      h += `<label class="field-label edu-cat-sem" ${prev ? "hidden" : ""}>Categoria (sem previsão)<select class="field" name="cat">${categoriesForType("despesa").map((c) => `<option value="${esc(c.id)}" ${c.id === cat ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></label>`;
+      h += `<div class="edu-perg-btns"><button type="submit" class="btn btn-primary edu-pb">Lançar</button><button type="button" class="btn btn-outline edu-pb" data-action="ep-gasto-fechar">Voltar</button></div><p class="ini-mini">Entra com a data de hoje, na previsão escolhida. A categoria vem da previsão.</p></form>`;
     }
   }
   h += p.fez ? `<div class="edu-perg-rodape"><button class="edu-link" data-action="ep-fez">Voltar</button><button class="edu-link" data-action="ep-fez-fechar">Fechar</button></div>` : `<div class="edu-perg-rodape"><button class="edu-link" data-action="ep-agora" data-tipo="${p.tipo}" data-ref="${p.ref ? p.ref.id : ""}">Agora não</button><button class="edu-link" data-action="ep-ajustar">Ajustar horários</button></div>`;
@@ -3852,17 +3870,18 @@ function eduLancarGasto(r) {
   if (!desc) { mostrarAviso("Escreva o que você pagou."); return false; }
   if (!(val > 0)) { mostrarAviso("Escreva o valor, por exemplo 25,90."); return false; }
   if (isDateLocked(hoje)) { lockedAlert(hoje); return false; }
-  const cats = categoriesForType("despesa"), cat = cats.some((c) => c.id === r.cat) ? r.cat : eduCatPadrao();
+  const prevObj = r.prev ? eduPrevisoes().find((p) => p.id === r.prev) : null;
+  const cats = categoriesForType("despesa"), cat = prevObj && cats.some((c) => c.id === prevObj.categoryId) ? prevObj.categoryId : (cats.some((c) => c.id === r.cat) ? r.cat : eduCatPadrao());
   const cartao = (state.cartoes || []).find((c) => c.id === r.forma);
   const forma = cartao ? cartao.id : (["pix", "dinheiro", "boleto"].includes(r.forma) ? r.forma : "pix");
   const salvo = { form, editingTxId, showForm: state.showForm }, antes = state.transactions.length;
   form = { ...emptyForm(), date: hoje, description: desc, type: "despesa", categoryId: cat, value: String(val), formaPagamento: forma, isCartao: !!cartao, cartaoId: cartao ? cartao.id : null, dueDate: cartao ? dueDateCartao(cartao, hoje) : "" };
-  form.plannedItemId = suggestPlannedItemId(desc, "despesa", cat, hoje) || "";
+  form.plannedItemId = prevObj ? prevObj.id : ""; // o que você viu no campo é o que entra
   editingTxId = null;
   try { addTransaction({ preventDefault() {} }); }
   finally { if (salvo.editingTxId || salvo.showForm) { form = salvo.form; editingTxId = salvo.editingTxId; state.showForm = salvo.showForm; } }
   const ok = state.transactions.length > antes;
-  if (ok) { eduFez = null; eduGastoAberto = false; eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix" }; render(); mostrarAviso(`Gasto lançado: ${desc}, ${brl(val)}.`); }
+  if (ok) { eduFez = null; eduGastoAberto = false; eduGastoRasc = { desc: "", valor: "", cat: "", forma: "pix", prev: "", prevTocado: false }; render(); mostrarAviso(`Gasto lançado: ${desc}, ${brl(val)}.`); }
   return ok;
 }
 
@@ -3907,12 +3926,19 @@ function eduSalvarAjustes(f) {
   document.addEventListener("submit", (e) => {
     const f = e.target; if (!f || !f.id) return;
     if (f.id === "edu-agua-form") { e.preventDefault(); const i = f.querySelector("[name=ml]"), ml = Math.round(numT(i ? i.value : "")); if (!(ml >= 20 && ml <= 3000)) { mostrarAviso("Escreva a quantidade em ml, por exemplo 350."); return; } eduAguaRasc = ""; eduFez = null; anotarAgua(ml); }
-    else if (f.id === "edu-gasto-form") { e.preventDefault(); const g = (k) => String((f.querySelector(`[name=${k}]`) || {}).value || ""); eduGastoRasc = { desc: g("desc"), valor: g("valor"), cat: g("cat"), forma: g("forma") || "pix" }; eduLancarGasto(eduGastoRasc); }
+    else if (f.id === "edu-gasto-form") { e.preventDefault(); const g = (k) => String((f.querySelector(`[name=${k}]`) || {}).value || ""); eduGastoRasc = { desc: g("desc"), valor: g("valor"), cat: g("cat"), forma: g("forma") || "pix", prev: g("prev"), prevTocado: eduGastoRasc.prevTocado }; eduLancarGasto(eduGastoRasc); }
     else if (f.id === "edu-ajustes-form") { e.preventDefault(); eduSalvarAjustes(f); }
   });
   const guardaAgua = (e) => { const t = e.target; if (t && t.closest && t.closest("#edu-agua-form") && t.name === "ml") eduAguaRasc = t.value; };
   document.addEventListener("input", guardaAgua);
-  const guarda = (e) => { const t = e.target, f = t && t.closest && t.closest("#edu-gasto-form"); if (f && t.name && t.name in eduGastoRasc) eduGastoRasc[t.name] = t.value; };
+  const guarda = (e) => {
+    const t = e.target, f = t && t.closest && t.closest("#edu-gasto-form"); if (!f || !t.name || !(t.name in eduGastoRasc)) return;
+    eduGastoRasc[t.name] = t.value;
+    const sel = f.querySelector("[name=prev]");
+    if (t.name === "prev") eduGastoRasc.prevTocado = true;
+    else if (t.name === "desc" && sel && !eduGastoRasc.prevTocado) { sel.value = eduPrevSugerida(t.value); eduGastoRasc.prev = sel.value; }
+    const c = f.querySelector(".edu-cat-sem"); if (c && sel) c.hidden = !!sel.value;
+  };
   document.addEventListener("input", guarda); document.addEventListener("change", guarda);
   // Confere a cada minuto se a pergunta mudou; só redesenha se você não estiver digitando.
   setInterval(() => {
