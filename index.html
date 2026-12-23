@@ -1223,10 +1223,10 @@ const DEFAULT_CARTOES = [];
 const ETIQUETA_INICIO = "2026-11-01";
 
 // Atualize a cada entrega: assim dá pra saber qual versão está no ar (rodapé) e o que mudou.
-const APP_VERSAO = "2026.12.23-leme-s";
+const APP_VERSAO = "2026.12.23-leme-s2";
 
 const REGISTRO_MUDANCAS = [
-  ["2026.12.23-leme-s", "Ao lado do Edu Cação fica sempre a linha Fez alguma coisa?: um toque abre Comi, Bebi e Gastei, e cada um leva direto ao lançamento rápido (refeições de sempre, a água que você digita em ml, ou um gasto curto). Na água, os botões de 300, 500 e 700 ml viraram um campo para digitar a quantidade, também na pergunta por horário. As perguntas por horário continuam como antes."],
+  ["2026.12.23-leme-s", "Ao lado do Edu Cação fica sempre a linha Fez alguma coisa? (e um botão igual no balão de dicas): um toque abre Comi, Bebi e Gastei, e cada um leva direto ao lançamento rápido (refeições de sempre, a água que você digita em ml, ou um gasto curto). Na água, os botões de 300, 500 e 700 ml viraram um campo para digitar a quantidade, também na pergunta por horário. As perguntas por horário continuam como antes."],
   ["2026.12.22-leme-r", "O Edu Cação agora puxa a conversa com o Leme aberto: se passar umas 2 horas sem água anotada, pergunta se você bebeu água (botões de 300, 500 e 700 ml); no horário do café, do almoço e do jantar, se nada foi anotado, pergunta se você já comeu e mostra a marmita e as refeições de sempre para anotar com um toque; e à noite, se não houver gasto lançado no dia, pergunta se você pagou alguma coisa e abre um lançamento curto. Uma pergunta por vez, com Agora não, e nada no horário de dormir. Os horários se ajustam no próprio balão (Ajustar horários) e valem em todos os aparelhos."],
   ["2026.12.18-leme-q", "Cabeçalho da tela inicial arrumado no PC: a arte das ondas e do leme agora cobre o cabeçalho de ponta a ponta, sem o recorte solto à direita, em qualquer largura de tela. No celular continua igual."],
   ["2026.12.18-leme-p", "Prancha e outros exercícios de tempo no treino: em vez de carga e repetições, cada série pede só os segundos. A última vez, o Feito hoje e os históricos mostram o tempo (ex.: 3×45s). Os treinos já gravados continuam valendo."],
@@ -3844,7 +3844,7 @@ function eduFezHTML() {
 }
 function eduPergRodapeDicas() {
   const c = eduPergCfg();
-  return `<p class="edu-nota"><button class="edu-link" data-action="ep-ajustar">Perguntas de água, comida e gastos: ${c.ligado ? "ligadas" : "desligadas"} · ajustar</button></p>${eduAjustesAberto ? eduAjustesHTML() : ""}`;
+  return `<div class="edu-perg-btns"><button class="btn btn-outline edu-pb" data-action="ep-fez">Fez alguma coisa?</button></div><p class="edu-nota"><button class="edu-link" data-action="ep-ajustar">Perguntas de água, comida e gastos: ${c.ligado ? "ligadas" : "desligadas"} · ajustar</button></p>${eduAjustesAberto ? eduAjustesHTML() : ""}`;
 }
 
 function eduLancarGasto(r) {
@@ -3868,7 +3868,7 @@ function eduLancarGasto(r) {
 
 function eduPergAcao(action, el) {
   const hoje = localTodayISO();
-  if (action === "ep-fez") { eduFez = "menu"; eduGastoAberto = false; eduAjustesAberto = false; eduAberto = false; render(); return; }
+  if (action === "ep-fez") { try { localStorage.setItem("lc-edu-visto", localTodayISO()); } catch (e) {} eduFez = "menu"; eduGastoAberto = false; eduAjustesAberto = false; eduAberto = false; render(); return; }
   if (action === "ep-fez-op") { const op = el.dataset.op; if (!["comida", "agua", "gasto"].includes(op)) return; eduFez = op; eduGastoAberto = op === "gasto"; render(); if (op !== "comida") setTimeout(() => { const i = document.querySelector(op === "gasto" ? "#edu-gasto-form [name=desc]" : "#edu-agua-form [name=ml]"); if (i) i.focus(); }, 30); return; }
   if (action === "ep-fez-fechar") { eduFez = null; eduGastoAberto = false; render(); return; }
   if (action === "ep-agua") { eduFez = null; anotarAgua(numT(el.dataset.ml)); return; }
